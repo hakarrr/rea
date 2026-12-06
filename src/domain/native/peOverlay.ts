@@ -128,6 +128,7 @@ export const PE_OVERLAY_LEADING_FORMATS = [
   "labview-rsrc",
   "systemd-journal",
   "auditd-log",
+  "apple-provisioning-profile",
   "kubernetes-audit-log",
 ] as const;
 export type PeOverlayLeadingFormat =

@@ -119,6 +119,10 @@ import {
   mqlProgramMetadataSchema,
 } from "./formatMetadata/mqlProgramMetadata.js";
 import { ndsEntryMetadataSchema, ndsMetadataSchema } from "./ndsRom.js";
+import {
+  appleProvisioningProfileMemberMetadataSchema,
+  appleProvisioningProfileMetadataSchema,
+} from "./formatMetadata/appleProvisioningProfileMetadata.js";
 
 export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   godotPckMetadataSchema,
@@ -217,6 +221,8 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   n64RomEntryMetadataSchema,
   psxExeMetadataSchema,
   psxExeEntryMetadataSchema,
+  appleProvisioningProfileMetadataSchema,
+  appleProvisioningProfileMemberMetadataSchema,
 ]);
 export type ArtifactFormatMetadata = z.infer<
   typeof artifactFormatMetadataSchema
@@ -257,6 +263,10 @@ const declarationsByKind: {
       }
     | string;
 } = {
+  "apple-provisioning-profile":
+    "Its fields come from the profile's own bytes, which content comparison covers.",
+  /** A member's identity: which profile part it is, and its index. */
+  "apple-provisioning-profile-member": declaredFields("member", "index"),
   "godot-pck":
     "Its fields come from the pack's own bytes, which content comparison covers.",
   "godot-pck-entry":

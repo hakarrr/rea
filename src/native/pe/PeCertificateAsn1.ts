@@ -738,6 +738,8 @@ const parseSigner = (
 
 export interface ParsedSignedData {
   readonly content_type_oid: string;
+  /** The attached eContent bytes, when the signature is not detached. */
+  readonly encapsulated_content: Buffer | null;
   readonly digest_algorithm_oids: readonly string[];
   readonly certificates: readonly ParsedCertificate[];
   readonly signers: readonly ParsedSigner[];
@@ -762,6 +764,36 @@ const parseSignedData = (
   )
     return fail("SignedData is missing encapContentInfo.");
   const digest_algorithm_oids = digestSet.children.map(algorithmOid);
+  // RFC 5652 5.2: eContent is optional ([0] EXPLICIT); a profile attaches
+  // its payload, an Authenticode signature is detached.
+  const eContent = encapContentInfo.children[1];
+  let encapsulated_content: Buffer | null = null;
+  if (eContent !== undefined) {
+    if (eContent.tag !== 0xa0)
+      return fail("encapContentInfo eContent is not [0].");
+    // BER: the OCTET STRING may be constructed, with nested segments.
+    const collectOctets = (node: Asn1BerNode): Buffer | null => {
+      if (node.tag === 0x04) return node.content;
+      if (node.tag !== 0x24) return null;
+      const parts: Buffer[] = [];
+      for (const child of node.children) {
+        const part = collectOctets(child);
+        if (part === null) return null;
+        parts.push(part);
+      }
+      return Buffer.concat(parts);
+    };
+    const segments: Buffer[] = [];
+    for (const child of eContent.children) {
+      const segment = collectOctets(child);
+      if (segment === null)
+        return fail(
+          "encapContentInfo eContent holds non-OCTET STRING content.",
+        );
+      segments.push(segment);
+    }
+    encapsulated_content = Buffer.concat(segments);
+  }
   // RFC 5652 order: [0] certificates, [1] crls, both optional, then the
   // required signerInfos SET as the final field.
   let cursor = 3;
@@ -784,6 +816,7 @@ const parseSignedData = (
   );
   return {
     content_type_oid: "1.2.840.113549.1.7.2",
+    encapsulated_content,
     digest_algorithm_oids,
     certificates,
     signers,

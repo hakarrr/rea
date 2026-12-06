@@ -482,6 +482,16 @@ export const PROVIDER_DEPENDENCIES = Object.freeze([
   }),
   Object.freeze({
     from: "artifacts",
+    to: "native",
+    files: Object.freeze(["pe/PeCertificateAsn1.ts"]),
+    // Provisioning profile inventory unwraps the profile's CMS signed-data
+    // message with the native provider's bounded ASN.1 and X.509 reader
+    // instead of keeping a second CMS parser.
+    reason:
+      "provisioning profile inventory reuses the native provider's CMS and X.509 parser",
+  }),
+  Object.freeze({
+    from: "artifacts",
     to: "uefi",
     files: Object.freeze(["UefiArtifactReader.ts", "UefiFormatProbe.ts"]),
     reason:

@@ -414,6 +414,11 @@ export const documentationSections = [
         route: "/image4-containers",
       },
       {
+        text: "Embedded provisioning profiles",
+        source: "guides/apple/provisioning-profiles.md",
+        route: "/provisioning-profiles",
+      },
+      {
         text: "MCUboot images",
         source: "guides/firmware/mcuboot-images.md",
         route: "/mcuboot-images",

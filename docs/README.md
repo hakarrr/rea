@@ -98,6 +98,7 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 ## Apple applications
 
 - [Apple Application Inventory Projection](guides/apple/apple-application-analysis.md)
+- [Embedded provisioning profiles](guides/apple/provisioning-profiles.md)
 - [Apple IPS crash reports](apple-ips.md)
 
 ## .NET assemblies

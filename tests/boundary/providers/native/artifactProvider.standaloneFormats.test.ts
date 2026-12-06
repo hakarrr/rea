@@ -19,6 +19,8 @@ import { psxExe } from "../../../../src/domain/psxExe.fixture.js";
 import { windowsShortcutBytes } from "../../../fixtures/binaryDiagnostics/windowsShortcut.js";
 import { baml, bamlDocument, knownType } from "../../../fixtures/baml.js";
 import { createSqliteDatabaseFixture } from "../../../fixtures/sqlite/database.js";
+import { buildProvisioningProfileCms } from "../../../../src/domain/apple/provisioningProfileCms.fixture.js";
+import { PROFILE_PAYLOAD } from "../../../fixtures/provisioningProfile.js";
 import { createTestTempDirectory } from "../../../fixtures/temporaryDirectory.js";
 import { buildFv } from "../../../fixtures/uefiImage.js";
 import { createDirectAnalysis } from "../../../../src/composition/directAnalysis.js";
@@ -307,6 +309,33 @@ it("classifies a synthetic Mega Drive ROM", async () => {
   );
 
   expect(inspection.subject.root_format).toBe("mega-drive-rom");
+});
+
+it("inventories an Apple provisioning profile", async () => {
+  const directory = await createTestTempDirectory("rea-provisionprofile-");
+  const path = await writeBytes("embedded.provisionprofile", () =>
+    buildProvisioningProfileCms({ payload: PROFILE_PAYLOAD }),
+  )(directory);
+  const reply = await runProviderAnalysis(path, "inspect_artifact", {}).then(
+    projectCliAnalysisResult,
+  );
+  const inspection = artifactInspectionResultSchema.parse(
+    parseEvidence(reply).normalized_result,
+  );
+  expect(inspection.subject.root_format).toBe("apple-provisioning-profile");
+  const inventory = inspection.substeps[0]?.evidence.normalized_result;
+  expect(
+    inventory?.occurrences.find((row) => row.logical_path === ".")
+      ?.format_metadata,
+  ).toMatchObject({
+    kind: "apple-provisioning-profile",
+    wrapper: "cms-signed-data",
+    expiration_date: "2030-01-01T00:00:00.000Z",
+    classification: {
+      candidates: ["development", "ad-hoc"],
+      basis: ["ProvisionedDevices"],
+    },
+  });
 });
 
 it("inventories a Nintendo 64 ROM in any byte order as n64-rom", async () => {

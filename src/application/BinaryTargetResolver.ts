@@ -86,6 +86,10 @@ import {
 import { hasDiskImageSignature } from "../domain/apple/diskImageFormat.js";
 import { KubernetesAuditEventProbe } from "../domain/linux/kubernetesAuditEventProbe.js";
 import { recognizeArtifactFormat } from "../domain/artifactFormatRecognition.js";
+import {
+  hasCmsSignedDataPrefix,
+  isProvisioningProfilePath,
+} from "../domain/apple/provisioningProfile.js";
 import { gzipTarProbePrefixBytes } from "../domain/tarFormat.js";
 import {
   ISO9660_DESCRIPTOR_OFFSET,
@@ -916,6 +920,10 @@ const detectArtifactFormat = async (
     (await hasDiskImageSignature(initial.size, readCachedRange))
   )
     return "dmg";
+  // An embedded provisioning profile is a CMS message its platform names;
+  // generic PKCS#7 files keep their own classification.
+  if (isProvisioningProfilePath(lower) && hasCmsSignedDataPrefix(magic))
+    return "apple-provisioning-profile";
   if (
     await probeUefiFlashImage(handle, signal, {
       fileSize: initial.size,

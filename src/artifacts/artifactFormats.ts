@@ -68,6 +68,7 @@ import type { PyInstallerAdmission } from "./pyinstaller/PyInstallerAdmission.js
 import { PyInstallerArtifactReader } from "./PyInstallerArtifactReader.js";
 import { UefiArtifactReader } from "../uefi/UefiArtifactReader.js";
 import { Uf2ArtifactReader } from "./Uf2ArtifactReader.js";
+import { AppleProvisioningProfileArtifactReader } from "./AppleProvisioningProfileArtifactReader.js";
 import { NtfsMftArtifactReader } from "./NtfsMftArtifactReader.js";
 import { AuditdLogArtifactReader } from "./AuditdLogArtifactReader.js";
 import { KubernetesAuditLogArtifactReader } from "./KubernetesAuditLogArtifactReader.js";
@@ -342,6 +343,19 @@ const switchExecutable = <Id extends "nso" | "nro">(id: Id) =>
   });
 
 const NON_ZIP_FORMATS = {
+  "apple-provisioning-profile": container("apple-provisioning-profile", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    role: "resource",
+    readerLimitation:
+      "Embedded provisioning profile inventory unwraps the CMS signed-data message, decodes its attached property-list payload into the keys TN3125 documents, and lists the payload, each DeveloperCertificates entry and the nested DER-Encoded-Profile when present as members. Signer and developer certificate identities are reported, never trusted: no chain or trust evaluation runs. Other payload keys keep raw values and are marked undocumented. Distribution is classified from documented signals only, as a candidate set. Comparison with the signature's claimed entitlements is not established here. Set artifact_limits.apple_provisioning_profile.profile_bytes, payload_bytes, certificate_count or device_count to change the admissions.",
+    createReader: (path, options) =>
+      new AppleProvisioningProfileArtifactReader(
+        path,
+        sourceOf(options),
+        options.readerLimits?.apple_provisioning_profile,
+      ),
+  }),
+
   "dotnet-assembly": container("dotnet-assembly", {
     retainClassifiedSource: true,
     absentInventory: "root",

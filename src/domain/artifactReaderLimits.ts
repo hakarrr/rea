@@ -21,6 +21,22 @@ export interface ArtifactMemberCount {
   readonly source: ArtifactMemberCountSource;
 }
 const count = z.int().min(1).max(MAXIMUM_ARTIFACT_READER_COUNT);
+
+export const DEFAULT_APPLE_PROVISIONING_PROFILE_READER_LIMITS = {
+  profile_bytes: 16 * 1024 * 1024,
+  payload_bytes: 16 * 1024 * 1024,
+  certificate_count: 256,
+  device_count: 65_536,
+};
+export const appleProvisioningProfileReaderLimitsSchema = z.strictObject({
+  profile_bytes: bytes,
+  payload_bytes: bytes,
+  certificate_count: count,
+  device_count: count,
+});
+export type AppleProvisioningProfileReaderLimits = z.output<
+  typeof appleProvisioningProfileReaderLimitsSchema
+>;
 const representedBytes = bytes.max(bufferConstants.MAX_STRING_LENGTH);
 
 export const DEFAULT_BUN_READER_LIMITS = {
@@ -570,6 +586,21 @@ export const artifactReaderLimitsInputSchema = z.strictObject({
     .describe(
       `Kubernetes audit log admission; omitted fields use ${JSON.stringify(DEFAULT_KUBERNETES_AUDIT_LOG_READER_LIMITS)}. Line bytes bound one JSON record before decoding.`,
     ),
+  apple_provisioning_profile: z
+    .strictObject({
+      profile_bytes:
+        appleProvisioningProfileReaderLimitsSchema.shape.profile_bytes.exactOptional(),
+      payload_bytes:
+        appleProvisioningProfileReaderLimitsSchema.shape.payload_bytes.exactOptional(),
+      certificate_count:
+        appleProvisioningProfileReaderLimitsSchema.shape.certificate_count.exactOptional(),
+      device_count:
+        appleProvisioningProfileReaderLimitsSchema.shape.device_count.exactOptional(),
+    })
+    .exactOptional()
+    .describe(
+      `Apple provisioning profile admission; omitted fields use ${JSON.stringify(DEFAULT_APPLE_PROVISIONING_PROFILE_READER_LIMITS)}. Profile bytes bound the whole CMS file, payload bytes bound the attached plist, certificate count bounds retained DeveloperCertificates members, device count bounds retained ProvisionedDevices values.`,
+    ),
   expanded_bytes: bytes
     .exactOptional()
     .describe(
@@ -580,6 +611,7 @@ export type ArtifactReaderLimitsInput = z.output<
   typeof artifactReaderLimitsInputSchema
 >;
 const readerLimitGroups = {
+  apple_provisioning_profile: appleProvisioningProfileReaderLimitsSchema,
   bun: bunReaderLimitsSchema,
   dotnet_bundle: dotnetBundleReaderLimitsSchema,
   node_sea: nodeSeaReaderLimitsSchema,
@@ -620,6 +652,8 @@ export const artifactReaderLimitsSchema =
     android_dtbo: androidDtboReaderLimitsSchema.exactOptional(),
     ar: arReaderLimitsSchema.exactOptional(),
     dotnet_assembly: dotnetAssemblyReaderLimitsSchema.exactOptional(),
+    apple_provisioning_profile:
+      appleProvisioningProfileReaderLimitsSchema.exactOptional(),
     dotnet_resources: dotnetResourcesReaderLimitsSchema.exactOptional(),
     zip: zipReaderLimitsSchema.exactOptional(),
     kubernetes_audit_log: kubernetesAuditLogReaderLimitsSchema.exactOptional(),
@@ -638,6 +672,7 @@ export const ARTIFACT_MEMBER_COUNT_PARAMETERS = [
   "artifact_limits.ar.header_count",
   "artifact_limits.dotnet_resources.resource_count",
   "artifact_limits.dotnet_assembly.resource_count",
+  "artifact_limits.apple_provisioning_profile.certificate_count",
 ] as const satisfies readonly ArtifactReaderLimitParameter[];
 
 export const resolveArtifactReaderLimits = (
@@ -709,6 +744,11 @@ export const resolveArtifactReaderLimits = (
     ...selected?.dotnet_resources,
   },
   tar: { ...DEFAULT_TAR_READER_LIMITS, ...selected?.tar },
+  apple_provisioning_profile: {
+    ...DEFAULT_APPLE_PROVISIONING_PROFILE_READER_LIMITS,
+    certificate_count: memberCount,
+    ...selected?.apple_provisioning_profile,
+  },
   kubernetes_audit_log: {
     ...DEFAULT_KUBERNETES_AUDIT_LOG_READER_LIMITS,
     ...selected?.kubernetes_audit_log,
@@ -741,6 +781,10 @@ export const artifactMemberCountSelected = (
       return selected?.dotnet_resources?.resource_count !== undefined;
     case "artifact_limits.dotnet_assembly.resource_count":
       return selected?.dotnet_assembly?.resource_count !== undefined;
+    case "artifact_limits.apple_provisioning_profile.certificate_count":
+      return (
+        selected?.apple_provisioning_profile?.certificate_count !== undefined
+      );
     case "artifact_limits.zip.member_count":
       return selected?.zip?.member_count !== undefined;
   }

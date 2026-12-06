@@ -15,6 +15,10 @@ import { digestCanonicalValue } from "../../domain/canonicalDigest.js";
 import type { DirectoryRootDigest } from "../../domain/directoryTreeDigest.js";
 import { hasBinaryPlistSignature } from "../../domain/apple/appleArchiveFormat.js";
 import {
+  hasCmsSignedDataPrefix,
+  isProvisioningProfilePath,
+} from "../../domain/apple/provisioningProfile.js";
+import {
   artifactEdgeId,
   artifactIdForNode,
   occurrenceIdForLocation,
@@ -543,8 +547,16 @@ export const classifyArtifactContent = (
   readonly contentArchitecture: ArtifactNode["architecture"];
 } => {
   const { prefix, asarHeader } = evidence;
-  const { format: contentFormat, architecture: contentArchitecture } =
+  let { format: contentFormat, architecture: contentArchitecture } =
     classifyArtifactHeader(evidence, fileSize);
+  // An embedded provisioning profile is a CMS signed-data message named by
+  // its Apple platform; generic PKCS#7 files keep their own classification.
+  if (
+    contentFormat === "file" &&
+    isProvisioningProfilePath(path) &&
+    hasCmsSignedDataPrefix(evidence.prefix)
+  )
+    contentFormat = "apple-provisioning-profile";
   const byPath = classifyArtifactPath(path);
   let role: ReturnType<typeof classifyArtifactPath>;
   if (

@@ -319,6 +319,7 @@ export interface ArtifactReader {
     | "ntfs-mft"
     | "systemd-journal"
     | "auditd-log"
+    | "apple-provisioning-profile"
     | "kubernetes-audit-log"
     | "pkg"
     | "file";

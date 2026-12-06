@@ -128,6 +128,7 @@ export type RecognizedArtifactFormat = Extract<
   | "ntfs-mft"
   | "systemd-journal"
   | "auditd-log"
+  | "apple-provisioning-profile"
   | "kubernetes-audit-log"
   | "plist"
   | StandaloneArtifactFormat
