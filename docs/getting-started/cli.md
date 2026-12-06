@@ -940,6 +940,19 @@ dependency groups with version ranges, and a ZIP contents inventory with
 path-derived folder roles. Missing or malformed `.nuspec` members still return
 the inventory with limitations. See [NuGet packages](../guides/managed/nuget-nupkg.md).
 
+Inspect a Python wheel without importing it, installing it or contacting an
+index:
+
+```bash
+rea inspect-python-wheel /absolute/path/to/demo_pkg-1.2.3-py3-none-any.whl --json
+```
+
+The workflow reports `METADATA` identity and requirements, `WHEEL` tags, entry
+points, a contents inventory with a kind per file, and how `RECORD` agrees with
+the archive, including recomputed sha256, sha384 and sha512 digests. Use
+`--max-hash-bytes` to set how many bytes are hashed. See
+[Python wheels](../guides/managed/python-wheel.md).
+
 Inspect a VS Code `.vsix` without installing the extension or contacting a
 marketplace:
 

@@ -323,6 +323,11 @@ export const documentationSections = [
         route: "/nuget-nupkg",
       },
       {
+        text: "Python wheels",
+        source: "guides/managed/python-wheel.md",
+        route: "/python-wheel",
+      },
+      {
         text: "VS Code extension packages",
         source: "guides/managed/vsix-package.md",
         route: "/vsix-package",

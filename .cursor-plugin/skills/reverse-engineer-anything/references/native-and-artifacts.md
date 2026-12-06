@@ -470,6 +470,20 @@ inventory and limitations. Encrypted members are listed and not extracted.
 Roles are folder conventions, not restore-time asset selection. See
 [NuGet packages](https://github.com/morluto/rea/blob/main/docs/guides/managed/nuget-nupkg.md).
 
+## Python wheels
+
+Use `inspect_python_wheel` for an explicit local `.whl` when the question
+concerns what a wheel declares: name, version, `Requires-Python`, requirements,
+compatibility tags, entry points, or whether its `RECORD` matches the archive.
+No import, pip, index access or execution is required. The CLI equivalent is
+`inspect-python-wheel PATH`. Preserve artifact SHA-256, metadata as spelled,
+tags, entry points, the contents kinds, and the `record` findings with
+`verified`, `mismatched` and `unverified` counts. A digest match shows
+agreement with `RECORD`, which the wheel's builder wrote, not that the code is
+safe. Members past `max_hash_bytes` stay unverified and coverage is `partial`.
+See
+[Python wheels](https://github.com/morluto/rea/blob/main/docs/guides/managed/python-wheel.md).
+
 ## VS Code extension packages
 
 Use `inspect_vsix_package` for an explicit local `.vsix` when the question

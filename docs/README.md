@@ -104,6 +104,7 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 
 - [Managed-code analysis](guides/managed/managed-code-analysis.md)
 - [NuGet packages](guides/managed/nuget-nupkg.md)
+- [Python wheels](guides/managed/python-wheel.md)
 - [VS Code extension packages](guides/managed/vsix-package.md)
 - [.NET resource sets](guides/managed/dotnet-resources.md)
 - [WPF BAML documents](guides/managed/baml.md)
