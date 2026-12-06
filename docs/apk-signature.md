@@ -229,7 +229,8 @@ Not yet read: v4 `.apk.idsig` (a sibling file), verity (`0x0421`/`0x0423`/`0x042
 
 ## Bounds and errors
 
-The archive is read once, bounded at 512 MiB, without following symlinks and
+The archive is read once, bounded by `max_input_bytes` (`--max-input-bytes` in
+the CLI; default 512 MiB, range 1 KiB to 2 GiB), without following symlinks and
 with change detection. ZIP tail offsets, the central-directory size and signing
 block spans used by the reader are checked against their containing sections,
 including the complete central-directory extent before ZIP end records. A process-wide queue permits
@@ -245,15 +246,20 @@ indefinite lengths and constructed OCTET STRING fields are accepted. Embedded
 X.509 certificates retain their DER requirement. The report's size is
 bounded from above by those counts before anything is materialised, and the exact
 serialized size of the report together with its limitations (which repeat
-archive names) is then checked against an 8 MiB output budget (the exact check
-is authoritative); an over-budget report is refused, not truncated.
+archive names) is then checked against `max_output_bytes` (`--max-output-bytes`;
+default 8 MiB, range 1 KiB to 64 MiB; the exact check is authoritative); an
+over-budget report is refused, not truncated.
 
 Signing blocks admit at most 4096 ID/value pairs; at most 4096 signing-relevant
-META-INF entries are retained. These fixed counts, signer/lineage counts and the
-report byte budget return nonretryable `resource_constraint` errors naming the
-effective allowance. This release has no runtime override for them. Waiting for
-an active scan cannot raise a fixed count, and complete CLI JSON cannot raise the
-report budget. Occupied scan-queue capacity remains retryable after a scan finishes.
+META-INF entries are retained. These fixed counts and the signer/lineage counts
+return nonretryable `resource_constraint` errors naming the effective allowance;
+this release has no runtime override for them. A refused input or report size
+instead reports `details.limit` naming `max_input_bytes` or `max_output_bytes`
+with its effective value and range. A refused file reports its measured size as
+`required_value`; retry with a larger value in range. The report refusal carries
+no `required_value`, because the early size check is an upper bound taken before
+the report is built. Waiting for an active scan cannot raise a count or a budget.
+Occupied scan-queue capacity remains retryable after a scan finishes.
 
 The whole-file reader allocates the selected snapshot and bounded read scratch;
 total process memory exceeds the selected file's size. It also computes the complete

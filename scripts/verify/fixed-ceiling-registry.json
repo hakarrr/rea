@@ -46,11 +46,6 @@
     }
   },
   "src/apkSignature/apkSignatureFailures.ts": {
-    "\"The decoded APK signing report allowance\"": {
-      "class": "pending",
-      "issue": 14235,
-      "reason": "APK signing-block pair, signer, entry and report counts are REA resource policies, not APK Signature Scheme maxima."
-    },
     "`The APK Signature Scheme ${scheme} allowance of ${String(maximum)} ${name} (this release has no runtime override)`": {
       "class": "pending",
       "issue": 14235,
@@ -70,11 +65,6 @@
       "class": "pending",
       "issue": 14235,
       "reason": "APK signing-block pair, signer, entry and report counts are REA resource policies, not APK Signature Scheme maxima."
-    },
-    "\"The APK signature input allowance\"": {
-      "class": "pending",
-      "issue": 14235,
-      "reason": "The 512 MiB whole-APK read is a resource policy; the content digest needs the whole file."
     }
   },
   "src/apktool/ApktoolConfiguration.ts": {

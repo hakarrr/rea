@@ -377,9 +377,17 @@ export class ApkSignatureProvider implements ApkSignaturePort {
   }
 
   async inspect(
-    input: { readonly path: string },
+    input: {
+      readonly path: string;
+      readonly max_input_bytes?: number;
+      readonly max_output_bytes?: number;
+    },
     options?: ExecutionOptions,
   ): Promise<Result<ApkSignatureExecution, AnalysisError>> {
+    const maxInputBytes =
+      input.max_input_bytes ?? APK_SIGNATURE_LIMITS.inputBytes;
+    const maxOutputBytes =
+      input.max_output_bytes ?? APK_SIGNATURE_LIMITS.outputBytes;
     let identity:
       | { readonly sha256: string; readonly bytes: number }
       | undefined;
@@ -389,7 +397,7 @@ export class ApkSignatureProvider implements ApkSignaturePort {
         try {
           return await withStableArtifactHandle(
             input.path,
-            APK_SIGNATURE_LIMITS.inputBytes,
+            maxInputBytes,
             {
               retainBytes: (size) => Math.min(size, 4),
               signal: options?.signal,
@@ -400,11 +408,15 @@ export class ApkSignatureProvider implements ApkSignaturePort {
             },
             async (handle) => {
               assertArtifactReadActive(options?.signal);
-              const analyzed = await this.#analyze(handle, {
-                path: input.path,
-                sha256: handle.sha256,
-                bytes: handle.size,
-              });
+              const analyzed = await this.#analyze(
+                handle,
+                {
+                  path: input.path,
+                  sha256: handle.sha256,
+                  bytes: handle.size,
+                },
+                maxOutputBytes,
+              );
               assertArtifactReadActive(options?.signal);
               return analyzed;
             },
@@ -414,13 +426,16 @@ export class ApkSignatureProvider implements ApkSignaturePort {
         }
       });
     } catch (cause: unknown) {
-      return err(apkSignatureFailure(cause, input.path, identity));
+      return err(
+        apkSignatureFailure(cause, input.path, identity, maxInputBytes),
+      );
     }
   }
 
   async #analyze(
     handle: StableArtifactHandle,
     artifact: { path: string; sha256: string; bytes: number },
+    maxOutputBytes: number,
   ): Promise<Result<ApkSignatureExecution, AnalysisError>> {
     const tailRead = await parseZipTailFromReader(handle);
     if (!tailRead.ok)
@@ -475,8 +490,8 @@ export class ApkSignatureProvider implements ApkSignaturePort {
       v1Decoded,
       sourceStampPair(block.value)?.value,
     );
-    if (projected > APK_SIGNATURE_LIMITS.outputBytes)
-      return err(apkOutputBudgetError(projected));
+    if (projected > maxOutputBytes)
+      return err(apkOutputBudgetError(projected, maxOutputBytes, false));
 
     const matcher = await buildDigestMatcher(
       handle,
@@ -563,8 +578,8 @@ export class ApkSignatureProvider implements ApkSignaturePort {
     const serialized = Buffer.byteLength(
       JSON.stringify({ result, limitations }),
     );
-    if (serialized > APK_SIGNATURE_LIMITS.outputBytes)
-      return err(apkOutputBudgetError(serialized));
+    if (serialized > maxOutputBytes)
+      return err(apkOutputBudgetError(serialized, maxOutputBytes, true));
 
     const format =
       (zipPackageFormatForPath(artifact.path) ?? "zip") === "apk"

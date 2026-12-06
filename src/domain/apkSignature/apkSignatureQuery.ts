@@ -1,6 +1,8 @@
 import { digestSchema } from "../digests.js";
 import { z } from "zod";
 import { absoluteLocalPathStringSchema } from "../localPath.js";
+import { parameterBudgetSchema } from "../parameterBudget.js";
+import { APK_SIGNATURE_BUDGETS } from "./apkSignatureBudgets.js";
 import {
   apkSignerSchema,
   apkSignerV3Schema,
@@ -112,6 +114,16 @@ export const inspectApkSignatureInputSchema = z
   .strictObject({
     path: absoluteLocalPathStringSchema.describe(
       "Selected local APK/ZIP/AAB; static inspection only",
+    ),
+    max_input_bytes: parameterBudgetSchema(
+      APK_SIGNATURE_BUDGETS.max_input_bytes,
+    ).describe(
+      "Maximum APK/ZIP bytes to read and hash (default 512 MiB); a larger file is refused",
+    ),
+    max_output_bytes: parameterBudgetSchema(
+      APK_SIGNATURE_BUDGETS.max_output_bytes,
+    ).describe(
+      "Maximum bytes of decoded signing report returned inline (default 8 MiB); a larger report is refused, not truncated",
     ),
     detail: z.enum(["summary", "complete"]).default("summary"),
     view: apkSignatureSelectionSchema.optional(),

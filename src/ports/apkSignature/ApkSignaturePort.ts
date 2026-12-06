@@ -17,7 +17,11 @@ export type ApkSignatureExecution = Omit<AnalysisExecution, "subject"> & {
 export interface ApkSignaturePort {
   close(): Promise<void>;
   inspect(
-    input: { readonly path: string },
+    input: {
+      readonly path: string;
+      readonly max_input_bytes?: number;
+      readonly max_output_bytes?: number;
+    },
     options?: ExecutionOptions,
   ): Promise<Result<ApkSignatureExecution, AnalysisError>>;
 }

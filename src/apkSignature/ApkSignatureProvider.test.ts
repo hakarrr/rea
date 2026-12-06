@@ -1,7 +1,7 @@
 import { u16, u32, u64 } from "../../tests/fixtures/apkSignature/integers.js";
 import { createHash } from "node:crypto";
 import { deflateRawSync } from "node:zlib";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -26,6 +26,7 @@ import { projectAnalysisError } from "../domain/analysisErrorProjection.js";
 import { ArtifactReaderFailure } from "../resources/ArtifactReader.js";
 import { apkSignatureResultSchema } from "../domain/apkSignature/apkSignatureReport.js";
 import { ApkSignatureProvider } from "./ApkSignatureProvider.js";
+import { AnalysisResourceConstraintError } from "../domain/analysisErrorCore.js";
 import { APK_SIGNATURE_LIMITS } from "./ApkSignatureRelease.js";
 import { decodeV1SignerFromReader } from "./apkV1Signers.js";
 import { apkSignatureFailure } from "./apkSignatureFailures.js";
@@ -607,14 +608,61 @@ const registerSigningStructureFailureCases = () => {
       retryable: false,
       details: {
         reported_limits: { max_output_bytes: APK_SIGNATURE_LIMITS.outputBytes },
+        limit: {
+          control_kind: "parameter",
+          parameter: "max_output_bytes",
+          effective_value: APK_SIGNATURE_LIMITS.outputBytes,
+          default_value: APK_SIGNATURE_LIMITS.outputBytes,
+          maximum: 64 * 1024 * 1024,
+        },
         refusal: {
-          kind: "fixed_ceiling",
-          allowance_kind: "report",
-          limit: APK_SIGNATURE_LIMITS.outputBytes,
+          kind: "adjustable_budget",
+          control: "max_output_bytes",
+          effective_value: APK_SIGNATURE_LIMITS.outputBytes,
           unit: "bytes",
         },
       },
     });
+    // The projection is an upper bound, so it claims no sufficient budget.
+    expect(
+      (result.error as AnalysisResourceConstraintError).limit,
+    ).not.toHaveProperty("required_value");
+    const raised = await provider.inspect({
+      path: await write("huge-raised.apk", syntheticSigned([{ id: V2, value }])),
+      max_output_bytes: 32 * 1024 * 1024,
+    });
+    expect(raised.ok, raised.ok ? "" : raised.error.message).toBe(true);
+  });
+
+  it("refuses an APK above max_input_bytes and reports its size", async () => {
+    const signedData = Buffer.concat([
+      Buffer.from(seq([BOGUS_DIGEST])),
+      lpBuf(lpBuf(new Uint8Array(4096))),
+      Buffer.from(seq([])),
+    ]);
+    const path = await write(
+      "small.apk",
+      syntheticSigned([{ id: V2, value: apkSchemeValue(signedData) }]),
+    );
+    const size = (await stat(path)).size;
+    const refused = await provider.inspect({ path, max_input_bytes: 1024 });
+    if (refused.ok) throw new Error("Accepted an APK above the input budget");
+    expect(size).toBeGreaterThan(1024);
+    expect(refused.error).toBeInstanceOf(AnalysisResourceConstraintError);
+    expect(refused.error).toMatchObject({
+      resource: "file-size",
+      retryable: false,
+      limit: {
+        control_kind: "parameter",
+        parameter: "max_input_bytes",
+        effective_value: 1024,
+        default_value: 512 * 1024 * 1024,
+        maximum: 2 * 1024 * 1024 * 1024,
+        required_value: size,
+      },
+    });
+    const raised = await provider.inspect({ path, max_input_bytes: size });
+    expect(raised.ok, raised.ok ? "" : raised.error.message).toBe(true);
   });
 };
 
@@ -655,7 +703,7 @@ describe("ApkSignatureProvider output budget", () => {
     expect(over.ok).toBe(false);
     if (over.ok) return;
     expect(over.error._tag).toBe("AnalysisResourceConstraintError");
-    expect(over.error.message).toContain("output budget");
+    expect(over.error.message).toContain("max_output_bytes budget");
   });
 });
 

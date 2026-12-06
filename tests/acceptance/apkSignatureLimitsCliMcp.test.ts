@@ -191,3 +191,76 @@ cliTest(
     }
   },
 );
+
+cliTest(
+  "refuses an APK above max_input_bytes through CLI and MCP and recovers when it is raised",
+  async ({ cli }) => {
+    const root = await createTestTempDirectory("rea-apk-input-budget-");
+    const path = join(root, "big.apk");
+    await writeFile(path, Buffer.alloc(4096));
+    const { call } = await connectLocalToolsMcp({
+      REA_MCP_OUTPUT_SCHEMA_PROFILE: "off",
+    });
+    const reply = await cli.run({
+      arguments: [
+        "inspect-apk-signature",
+        path,
+        "--max-input-bytes",
+        "1024",
+        "--json",
+      ],
+    });
+    expect(reply.exitCode, reply.stderr).toBe(1);
+    const error = analysisErrorProjectionSchema.parse(reply.json);
+    const expected = {
+      code: "resource_constraint",
+      retryable: false,
+      details: {
+        operation: "inspect_apk_signature",
+        resource: "file-size",
+        limit: {
+          control_kind: "parameter",
+          parameter: "max_input_bytes",
+          effective_value: 1024,
+          default_value: 512 * 1024 * 1024,
+          maximum: 2 * 1024 * 1024 * 1024,
+          required_value: 4096,
+        },
+        refusal: {
+          kind: "adjustable_budget",
+          control: "max_input_bytes",
+          required_value: 4096,
+        },
+      },
+    };
+    expect(error).toMatchObject(expected);
+    expect(error.remediation.action).toContain("max_input_bytes");
+    const rejected = await call("inspect_apk_signature", {
+      path,
+      max_input_bytes: 1024,
+    });
+    expect(parseMcpToolError(rejected).error).toMatchObject(expected);
+    // Raised to the file size, the read is admitted; the zero-filled file is
+    // then refused as a malformed APK rather than as a size budget.
+    const raised = await cli.run({
+      arguments: [
+        "inspect-apk-signature",
+        path,
+        "--max-input-bytes",
+        "4096",
+        "--json",
+      ],
+    });
+    expect(raised.exitCode, raised.stderr).toBe(1);
+    expect(analysisErrorProjectionSchema.parse(raised.json).code).not.toBe(
+      "resource_constraint",
+    );
+    const raisedMcp = await call("inspect_apk_signature", {
+      path,
+      max_input_bytes: 4096,
+    });
+    expect(parseMcpToolError(raisedMcp).error.code).not.toBe(
+      "resource_constraint",
+    );
+  },
+);

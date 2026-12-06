@@ -1,7 +1,5 @@
-import {
-  fixedAllowanceOptions,
-  fixedProducerInputAllowance,
-} from "../domain/fixedAllowanceRemediation.js";
+import { fixedAllowanceOptions } from "../domain/fixedAllowanceRemediation.js";
+import { apkSignatureBudgetLimit } from "../domain/apkSignature/apkSignatureBudgets.js";
 import {
   ArtifactReaderFailure,
   stableArtifactInputFailure,
@@ -11,6 +9,7 @@ import {
   artifactFileCancellationError,
   projectStableArtifactFailure,
   projectSelectedArtifactFileFailure,
+  selectedFileRequirement,
 } from "../resources/index.js";
 import { AnalysisError } from "../domain/analysisErrorBase.js";
 import {
@@ -157,20 +156,25 @@ export const v1SignerCapacityError = (limit: number): AnalysisError =>
   );
 
 /** The decoded result would exceed the inline output budget. */
-export const apkOutputBudgetError = (projectedBytes: number): AnalysisError =>
+export const apkOutputBudgetError = (
+  measuredBytes: number,
+  maxOutputBytes: number,
+  exact: boolean,
+): AnalysisError =>
   new AnalysisResourceConstraintError(
     OPERATION,
     "capacity",
-    `The decoded signing report (${String(projectedBytes)} bytes) exceeds the ${String(APK_SIGNATURE_LIMITS.outputBytes)}-byte output budget.`,
-    { max_output_bytes: APK_SIGNATURE_LIMITS.outputBytes },
-    fixedAllowanceOptions(
-      "The decoded APK signing report allowance",
-      "report",
-      {
-        limit: APK_SIGNATURE_LIMITS.outputBytes,
-        unit: "bytes",
+    `The decoded signing report (${String(measuredBytes)} bytes) exceeds the ${String(maxOutputBytes)}-byte max_output_bytes budget.`,
+    { max_output_bytes: maxOutputBytes },
+    {
+      retryable: false,
+      limit: {
+        ...apkSignatureBudgetLimit("max_output_bytes", maxOutputBytes),
+        // Only the exact serialized size is a sufficient budget; the earlier
+        // projection is an upper bound taken before the report is built.
+        ...(exact ? { required_value: measuredBytes } : {}),
       },
-    ),
+    },
   );
 
 /**
@@ -182,10 +186,11 @@ export const apkSignatureFailure = (
   cause: unknown,
   path: string,
   identity?: { readonly sha256: string; readonly bytes: number },
+  maxInputBytes: number = APK_SIGNATURE_LIMITS.inputBytes,
 ): AnalysisError =>
   projectStableArtifactFailure(
     cause,
-    primaryFailure(artifactFilePrimaryFacts(cause), path),
+    primaryFailure(artifactFilePrimaryFacts(cause), path, maxInputBytes),
     path,
     APK_SIGNATURE_PROVIDER_IDENTITY.id,
     OPERATION,
@@ -196,6 +201,7 @@ export const apkSignatureFailure = (
 const primaryFailure = (
   facts: ArtifactFilePrimaryFacts,
   path: string,
+  maxInputBytes: number,
 ): AnalysisError => {
   const { cause, origin } = facts;
   if (origin === "owned-or-classified" && cause instanceof AnalysisError)
@@ -204,7 +210,7 @@ const primaryFailure = (
     origin === "owned-or-classified" &&
     cause instanceof ArtifactReaderFailure
   )
-    return artifactReaderFailure(cause, path);
+    return artifactReaderFailure(cause, path, maxInputBytes);
   return (
     projectSelectedArtifactFileFailure(cause, OPERATION, path, "APK") ??
     adapterFailure(cause, path)
@@ -219,6 +225,7 @@ const primaryFailure = (
 const artifactReaderFailure = (
   cause: ArtifactReaderFailure,
   path: string,
+  maxInputBytes: number,
 ): AnalysisError => {
   switch (cause.reason) {
     case "integrity":
@@ -230,13 +237,14 @@ const artifactReaderFailure = (
         OPERATION,
         "file-size",
         cause.message,
-        { max_input_bytes: APK_SIGNATURE_LIMITS.inputBytes },
+        { max_input_bytes: maxInputBytes },
         {
           cause,
-          ...fixedProducerInputAllowance(
-            APK_SIGNATURE_LIMITS.inputBytes,
-            "The APK signature input allowance",
-          ),
+          retryable: false,
+          limit: {
+            ...apkSignatureBudgetLimit("max_input_bytes", maxInputBytes),
+            ...selectedFileRequirement(cause),
+          },
         },
       );
     case "path":
