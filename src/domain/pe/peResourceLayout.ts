@@ -236,13 +236,14 @@ interface NamedResourceWalk {
 async function* namedResourceTargets(
   tree: PeResourceTree,
   typeId: number,
-  name: string,
+  name: string | number,
   walk: NamedResourceWalk,
 ) {
   const root = await tree.directory(0);
   if (!root.ok) return;
   const types = root.value;
-  const expected = Buffer.from(name, "utf16le");
+  const expected =
+    typeof name === "string" ? Buffer.from(name, "utf16le") : undefined;
   for (let at = 0; at < types.length; at += PE_RESOURCE_ENTRY_BYTES) {
     const type = readPeResourceEntryFacts(
       types.subarray(at, at + PE_RESOURCE_ENTRY_BYTES),
@@ -266,7 +267,12 @@ async function* namedResourceTargets(
       const { identity, target } = readPeResourceEntryFacts(
         names.subarray(entry, entry + PE_RESOURCE_ENTRY_BYTES),
       );
-      if (identity.kind !== "name") continue;
+      // A numeric identifier matches the entry's id without a name string.
+      if (typeof name === "number") {
+        if (identity.kind === "id" && identity.id === name) yield target;
+        continue;
+      }
+      if (expected === undefined || identity.kind !== "name") continue;
       const nameAt = identity.offset;
       const length = await tree.relative(nameAt, PE_RESOURCE_NAME_PREFIX_BYTES);
       if (length === undefined) {
@@ -308,7 +314,8 @@ export const hasPeResourceName = async (
 };
 
 /**
- * Payload ranges of the `typeId` resource named `name`, from the same bounded
+ * Payload ranges of the `typeId` resource named `name` (a string name, or a
+ * number for a numeric identifier), from the same bounded
  * walk as `hasPeResourceName`. The image is not read whole. A tree that never
  * reaches the name reports no ranges. Once the name is found, unreadable
  * framing in the selected path or a peer type branch remains malformed and
@@ -319,7 +326,7 @@ export const locatePeResourcePayloads = async (
   fileSize: number,
   read: PeRangeReader,
   typeId: number,
-  name: string,
+  name: string | number,
   maxEntries: number,
 ): Promise<readonly PeResourcePayloadRange[]> => {
   const tree = await openPeResourceTree(prefix, fileSize, read, maxEntries);

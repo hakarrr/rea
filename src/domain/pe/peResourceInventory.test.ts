@@ -741,7 +741,11 @@ const probeSeaName = (bytes: Buffer) =>
     4096,
   );
 
-const payloadsOf = (bytes: Buffer, name = "NODE_SEA_BLOB", maxEntries = 4096) =>
+const payloadsOf = (
+  bytes: Buffer,
+  name: string | number = "NODE_SEA_BLOB",
+  maxEntries = 4096,
+) =>
   locatePeResourcePayloads(
     bytes.subarray(0, 64),
     bytes.length,
@@ -1063,4 +1067,21 @@ it("preserves unsigned group-icon fields and rejects a partial entry", async () 
   await expect(parse(fixture(group.subarray(0, 19)))).rejects.toMatchObject({
     kind: "malformed",
   });
+});
+
+it("locates a numeric resource identifier without matching a same-looking name", async () => {
+  const { bytes } = peResourceFixture(false, [
+    { type: 10, name: "7", language: 1033, payload: Buffer.from("Hello") },
+    { type: 10, name: 7, language: 1041, payload: Buffer.from("World") },
+    { type: 3, name: 7, language: 1033, payload: Buffer.from("ICON") },
+  ]);
+  const numeric = await payloadsOf(bytes, 7);
+  expect(numeric).toHaveLength(1);
+  const [range] = numeric;
+  expect(
+    bytes.subarray(range?.offset, (range?.offset ?? 0) + (range?.bytes ?? 0)),
+  ).toEqual(Buffer.from("World"));
+  const named = await payloadsOf(bytes, "7");
+  expect(named).toHaveLength(1);
+  expect(await payloadsOf(bytes, 8)).toEqual([]);
 });
