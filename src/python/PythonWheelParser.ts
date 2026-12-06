@@ -19,6 +19,7 @@ import {
   type InspectPythonWheelInput,
   type PythonWheel,
 } from "../domain/python/pythonWheel.js";
+import { decodeStrictUtf8 } from "../domain/strictUtf8.js";
 import { hasZipSignature } from "../domain/zipPackageFormat.js";
 import { accountZipMemberRegion } from "../domain/zip/zipMemberRegion.js";
 import {
@@ -113,7 +114,7 @@ class RandomAccessZipReader extends Reader<undefined> {
 
 const decodeText = (bytes: Uint8Array): string | undefined => {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return decodeStrictUtf8(bytes, "strip-signature");
   } catch {
     return undefined;
   }

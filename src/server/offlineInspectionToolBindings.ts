@@ -42,6 +42,7 @@ import type { ModelArtifactService } from "../application/model/ModelArtifactSer
 import type { NugetNupkgService } from "../application/nuget/NugetNupkgService.js";
 import type { OciImageLayoutService } from "../application/oci/OciImageLayoutService.js";
 import type { PythonPycService } from "../application/python/PythonPycService.js";
+import type { PythonWheelService } from "../application/python/PythonWheelService.js";
 import type { BamlService } from "../application/managed/BamlService.js";
 import type { ProtobufDescriptorsService } from "../application/managed/ProtobufDescriptorsService.js";
 import type { ReleaseExposureService } from "../application/releaseExposure/ReleaseExposureService.js";
@@ -261,6 +262,12 @@ export const OFFLINE_INSPECTION_TOOL_BINDINGS = {
       run: (input, options) => service.inspect(input, options),
     },
   })) satisfies Bind<YaraMatchesService>,
+  pythonWheel: ((service) => ({
+    inspect_python_wheel: {
+      admission: "application",
+      run: (input, options) => service.inspect(input, options),
+    },
+  })) satisfies Bind<PythonWheelService>,
   pythonPyc: ((service) => ({
     inspect_python_pyc: applicationSummary(service),
   })) satisfies Bind<PythonPycService>,

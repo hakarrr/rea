@@ -1761,6 +1761,15 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     ),
   ),
+  "rea-python-wheel": inProcess(
+    covered(
+      test(
+        "tests/boundary/filesystem/pythonWheel.test.ts",
+        "retains completed Python wheel acquisition through %s",
+      ),
+    ),
+    typedFailures("tests/boundary/filesystem/pythonWheel.test.ts"),
+  ),
   "rea-vsix-package": inProcess(
     covered(
       test(

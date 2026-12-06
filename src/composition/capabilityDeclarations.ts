@@ -114,6 +114,7 @@ import { VSIX_PACKAGE_PROVIDER_IDENTITY } from "../vsix/VsixPackageProviderIdent
 import { OCI_IMAGE_LAYOUT_PROVIDER_IDENTITY } from "../oci/OciImageLayoutProviderIdentity.js";
 import { YARA_PROVIDER_IDENTITY } from "../yara/YaraProviderIdentity.js";
 import { PYTHON_PYC_PROVIDER_IDENTITY } from "../python/PythonPycProviderIdentity.js";
+import { PYTHON_WHEEL_PROVIDER_IDENTITY } from "../python/PythonWheelProviderIdentity.js";
 import { BAML_PROVIDER_IDENTITY } from "../dotnet/baml/BamlProviderIdentity.js";
 import { PROTOBUF_DESCRIPTORS_PROVIDER_IDENTITY } from "../dotnet/protobuf/ProtobufDescriptorsProviderIdentity.js";
 import { DEB_PACKAGE_PROVIDER_IDENTITY } from "../deb/DebPackageProviderIdentity.js";
@@ -522,6 +523,13 @@ export const CAPABILITY_DECLARATIONS = {
     providers: [
       providerBinding(DEB_PACKAGE_PROVIDER_IDENTITY, {
         group: "DEB_PACKAGE_TOOL_CONTRACTS",
+      }),
+    ],
+  },
+  pythonWheel: {
+    providers: [
+      providerBinding(PYTHON_WHEEL_PROVIDER_IDENTITY, {
+        group: "PYTHON_WHEEL_TOOL_CONTRACTS",
       }),
     ],
   },

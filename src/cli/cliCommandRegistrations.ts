@@ -105,6 +105,10 @@ export const CLI_COMMAND_REGISTRATIONS = {
     () => import("./pythonPycCommands.js"),
     "registerPythonPycCommands",
   ),
+  pythonWheel: cliRegistrar(
+    () => import("./pythonWheelCommands.js"),
+    "registerPythonWheelCommands",
+  ),
   baml: cliRegistrar(() => import("./bamlCommands.js"), "registerBamlCommands"),
   protobufDescriptors: cliRegistrar(
     () => import("./protobufDescriptorCommands.js"),
@@ -345,6 +349,7 @@ const CLI_FAMILY_REGISTRATIONS: {
     "gpu",
     "rust",
     "pythonPyc",
+    "pythonWheel",
     "baml",
     "protobufDescriptors",
     "debPackage",

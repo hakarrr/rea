@@ -49,6 +49,7 @@ import { createLabviewArtifactService } from "./labview.js";
 import { createElectronFuseService } from "./electronFuses.js";
 import { createReleaseExposureService } from "./releaseExposure.js";
 import { createPythonPycService } from "./pythonPyc.js";
+import { createPythonWheelService } from "./pythonWheel.js";
 import { createBamlService } from "./baml.js";
 import { createProtobufDescriptorsService } from "./protobufDescriptors.js";
 import { createDebPackageService } from "./debPackage.js";
@@ -126,6 +127,7 @@ import type { GoBinaryService } from "../application/go/GoBinaryService.js";
 import type { ElectronFuseService } from "../application/electron/ElectronFuseService.js";
 import type { RustBinaryService } from "../application/rust/RustBinaryService.js";
 import type { PythonPycService } from "../application/python/PythonPycService.js";
+import type { PythonWheelService } from "../application/python/PythonWheelService.js";
 import type { BamlService } from "../application/managed/BamlService.js";
 import type { ProtobufDescriptorsService } from "../application/managed/ProtobufDescriptorsService.js";
 import type { DebPackageService } from "../application/deb/DebPackageService.js";
@@ -169,6 +171,7 @@ export interface CapabilityServiceOptions {
   readonly il2cppMetadata?: Il2cppMetadataService;
   readonly rustBinary?: RustBinaryService;
   readonly pythonPyc?: PythonPycService;
+  readonly pythonWheel?: PythonWheelService;
   readonly baml?: BamlService;
   readonly protobufDescriptors?: ProtobufDescriptorsService;
   readonly debPackage?: DebPackageService;
@@ -456,6 +459,9 @@ const modules = {
   ),
   releaseExposure: service(({ environment, settings }) =>
     createReleaseExposureService(environment, settings),
+  ),
+  pythonWheel: service(
+    ({ options }) => options.pythonWheel ?? createPythonWheelService(),
   ),
   pythonPyc: service(
     ({ options }) => options.pythonPyc ?? createPythonPycService(),
