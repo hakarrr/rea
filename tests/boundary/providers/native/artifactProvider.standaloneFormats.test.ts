@@ -15,6 +15,7 @@ import {
 import { megaDriveRom } from "../../../../src/domain/megaDriveRom.fixture.js";
 import { buildLeveldbSstable } from "../../../../src/domain/leveldb/leveldbTable.fixture.js";
 import { buildLeveldbLog } from "../../../../src/domain/leveldb/leveldbLog.fixture.js";
+import { buildLeveldbManifest } from "../../../../src/domain/leveldb/leveldbManifest.fixture.js";
 import { mqlProgram } from "../../../../src/domain/mqlProgram.fixture.js";
 import { n64RomImage } from "../../../../src/domain/n64Rom.fixture.js";
 import { psxExe } from "../../../../src/domain/psxExe.fixture.js";
@@ -375,6 +376,51 @@ it("inventories a Chromium LevelDB log as leveldb-wal", async () => {
     records: 2,
     oldest_sequence: 7,
     newest_sequence: 8,
+  });
+});
+
+it("inventories a Chromium LevelDB MANIFEST as leveldb-manifest", async () => {
+  const directory = await createTestTempDirectory("rea-leveldb-manifest-");
+  const path = await writeBytes("MANIFEST-000009", () =>
+    buildLeveldbManifest({
+      edits: [
+        {
+          comparator: "leveldb.BytewiseComparator",
+          logNumber: 9,
+          nextFileNumber: 11,
+          lastSequence: 104,
+        },
+        {
+          newFiles: [
+            {
+              level: 0,
+              fileNumber: 5,
+              fileSize: 42_100,
+              smallestKey: "alpha",
+              largestKey: "omega",
+            },
+          ],
+          deletedFiles: [{ level: 1, fileNumber: 3 }],
+        },
+      ],
+    }),
+  )(directory);
+  const reply = await runProviderAnalysis(path, "inspect_artifact", {}).then(
+    projectCliAnalysisResult,
+  );
+  const inspection = artifactInspectionResultSchema.parse(
+    parseEvidence(reply).normalized_result,
+  );
+  expect(inspection.subject.root_format).toBe("leveldb-manifest");
+  const inventory = inspection.substeps[0]?.evidence.normalized_result;
+  expect(
+    inventory?.occurrences.find((row) => row.logical_path === ".")
+      ?.format_metadata,
+  ).toMatchObject({
+    kind: "leveldb-manifest",
+    edits: 2,
+    comparator: "leveldb.BytewiseComparator",
+    last_sequence: 104,
   });
 });
 

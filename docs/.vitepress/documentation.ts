@@ -443,6 +443,11 @@ export const documentationSections = [
         "guides/artifacts/",
       ),
       guideAtRoute(
+        "LevelDB MANIFESTs",
+        "/leveldb-manifest",
+        "guides/artifacts/",
+      ),
+      guideAtRoute(
         "LevelDB write-ahead logs",
         "/leveldb-wal",
         "guides/artifacts/",

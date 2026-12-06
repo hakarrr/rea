@@ -61,6 +61,7 @@ import { hasEvtxHeader } from "./evtxArchive/evtxArchiveFormat.js";
 import { hasSqliteHeader } from "./sqliteFormat.js";
 import { recognizeTarPrefix, tarHeaderRefusal } from "./tarFormat.js";
 import { hasLeveldbLogFrame } from "./leveldb/leveldbLog.js";
+import { hasLeveldbManifestFrame } from "./leveldb/leveldbManifest.js";
 import { hasLeveldbTableMagic } from "./leveldb/leveldbTable.js";
 import {
   hasDdsHeader,
@@ -131,6 +132,7 @@ export type RecognizedArtifactFormat = Extract<
   | "systemd-journal"
   | "auditd-log"
   | "leveldb-sstable"
+  | "leveldb-manifest"
   | "leveldb-wal"
   | "kubernetes-audit-log"
   | "plist"
@@ -376,6 +378,12 @@ export const ARTIFACT_FORMAT_RECOGNIZERS: readonly ArtifactFormatRecognizer[] =
     when("ntfs-mft", hasMftFileRecordHeader),
     when("systemd-journal", hasSystemdJournalHeader),
     when("auditd-log", hasAuditdLogRecord),
+    // A manifest shares the log framing, so its stricter claim runs first:
+    // a first frame whose payload decodes as a comparator VersionEdit.
+    ({ prefix }) =>
+      hasLeveldbManifestFrame(prefix)
+        ? { state: "recognized", format: "leveldb-manifest" }
+        : undefined,
     // A log opens with a CRC-verified frame; a first frame longer than the
     // route's prefix is not claimed.
     ({ prefix }) =>

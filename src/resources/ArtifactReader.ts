@@ -320,6 +320,7 @@ export interface ArtifactReader {
     | "systemd-journal"
     | "auditd-log"
     | "leveldb-sstable"
+    | "leveldb-manifest"
     | "leveldb-wal"
     | "kubernetes-audit-log"
     | "pkg"

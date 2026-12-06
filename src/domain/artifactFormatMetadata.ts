@@ -122,6 +122,8 @@ import { ndsEntryMetadataSchema, ndsMetadataSchema } from "./ndsRom.js";
 import {
   leveldbSstableMetadataSchema,
   leveldbSstableRecordMetadataSchema,
+  leveldbManifestEditMetadataSchema,
+  leveldbManifestMetadataSchema,
   leveldbWalMetadataSchema,
   leveldbWalRecordMetadataSchema,
 } from "./formatMetadata/leveldbMetadata.js";
@@ -137,6 +139,8 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   tarEntryMetadataSchema,
   leveldbSstableMetadataSchema,
   leveldbSstableRecordMetadataSchema,
+  leveldbManifestMetadataSchema,
+  leveldbManifestEditMetadataSchema,
   leveldbWalMetadataSchema,
   leveldbWalRecordMetadataSchema,
   arMetadataSchema,
@@ -332,6 +336,16 @@ const declarationsByKind: {
     "sequence",
     "batch",
     "value_length",
+  ),
+  "leveldb-manifest":
+    "Its fields come from the manifest's own bytes, which content comparison covers.",
+  /** An edit's identity in record order: its position and set tags. */
+  "leveldb-manifest-edit": declaredFields(
+    "edit",
+    "tags",
+    "new_files",
+    "deleted_files",
+    "compact_pointers",
   ),
   pyinstaller:
     "Its fields come from the archive's own bytes, which content comparison covers.",

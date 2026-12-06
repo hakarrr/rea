@@ -167,27 +167,46 @@ export const parseLeveldbWriteBatch = (
 };
 
 /**
- * Read one WAL into its WriteBatches. Corrupt framing is reported in the
- * inventory, like leveldb's own reporter; budget admissions refuse.
+ * Reassembled records of a framed log (a WAL or a MANIFEST), each with the
+ * offset of its first frame. Corrupt framing drops the rest of its block and
+ * is counted, as leveldb's own reporter does; budget admissions refuse.
  */
-export const readLeveldbLog = (
+export interface LeveldbLogFrames {
+  readonly records: readonly { payload: Buffer; offset: number }[];
+  /** Blocks whose tail was skipped after a bad or short frame. */
+  readonly droppedBlocks: number;
+}
+
+export interface LeveldbLogFrameLimits {
+  readonly logBytes: number;
+  /** One reassembled record's byte budget. */
+  readonly recordBytes: number;
+  /** Retained reassembled records. */
+  readonly recordCount: number;
+}
+
+/** Read the framed records of a log without interpreting their payloads. */
+export const readLeveldbLogFrames = (
   log: Buffer,
-  limits: LeveldbLogLimits = DEFAULT_LEVELDB_LOG_LIMITS,
-): Result<LeveldbLogInventory, RegionDecodeFailure> => {
+  limits: LeveldbLogFrameLimits,
+  parameters: {
+    readonly logBytes: string;
+    readonly recordBytes: string;
+    readonly recordCount: string;
+  },
+): Result<LeveldbLogFrames, RegionDecodeFailure> => {
   if (log.length > limits.logBytes)
     return err(
       limit(
         `LevelDB log of ${String(log.length)} bytes exceeds the ${String(limits.logBytes)}-byte admission.`,
-        "artifact_limits.leveldb_wal.log_bytes",
+        parameters.logBytes,
         limits.logBytes,
         log.length,
         "bytes",
       ),
     );
-  const batches: LeveldbLogBatch[] = [];
-  let corruptBatches = 0;
+  const records: { payload: Buffer; offset: number }[] = [];
   let droppedBlocks = 0;
-  let recordCount = 0;
   let offset = 0;
   let pending: Buffer[] | undefined;
   let pendingOffset = 0;
@@ -224,24 +243,19 @@ export const readLeveldbLog = (
       }
       const frameOffset = cursor;
       cursor += LEVELDB_LOG_HEADER_BYTES + length;
-      if (length > limits.batchBytes)
+      if (length > limits.recordBytes)
         return err(
           limit(
-            `LevelDB log record of ${String(length)} bytes exceeds the ${String(limits.batchBytes)}-byte admission.`,
-            "artifact_limits.leveldb_wal.batch_bytes",
-            limits.batchBytes,
+            `LevelDB log record of ${String(length)} bytes exceeds the ${String(limits.recordBytes)}-byte admission.`,
+            parameters.recordBytes,
+            limits.recordBytes,
             length,
             "bytes",
           ),
         );
       if (type === LEVELDB_LOG_FRAME_TYPE.full) {
         pending = undefined;
-        const batch = parseLeveldbWriteBatch(payload, frameOffset);
-        if (batch === undefined) corruptBatches += 1;
-        else {
-          batches.push(batch);
-          recordCount += batch.records.length;
-        }
+        records.push({ payload: Buffer.from(payload), offset: frameOffset });
       } else if (type === LEVELDB_LOG_FRAME_TYPE.first) {
         pending = [Buffer.from(payload)];
         pendingOffset = frameOffset;
@@ -250,16 +264,11 @@ export const readLeveldbLog = (
       } else if (type === LEVELDB_LOG_FRAME_TYPE.last) {
         if (pending !== undefined) {
           pending.push(Buffer.from(payload));
-          const batch = parseLeveldbWriteBatch(
-            Buffer.concat(pending),
-            pendingOffset,
-          );
+          records.push({
+            payload: Buffer.concat(pending),
+            offset: pendingOffset,
+          });
           pending = undefined;
-          if (batch === undefined) corruptBatches += 1;
-          else {
-            batches.push(batch);
-            recordCount += batch.records.length;
-          }
         }
       } else {
         // An unknown type: the log is from a newer writer; stop like a drop.
@@ -267,18 +276,69 @@ export const readLeveldbLog = (
         pending = undefined;
         break;
       }
-      if (recordCount > limits.recordCount)
+      if (records.length > limits.recordCount)
         return err(
           limit(
             `LevelDB log holds more than the ${String(limits.recordCount)}-record admission.`,
-            "artifact_limits.leveldb_wal.record_count",
+            parameters.recordCount,
             limits.recordCount,
-            recordCount,
+            records.length,
             "count",
           ),
         );
     }
     offset += LEVELDB_LOG_BLOCK_BYTES;
   }
-  return ok({ batches, corruptBatches, droppedBlocks });
+  return ok({ records, droppedBlocks });
+};
+
+/**
+ * Read one WAL into its WriteBatches. Corrupt framing is reported in the
+ * inventory, like leveldb's own reporter; budget admissions refuse.
+ */
+export const readLeveldbLog = (
+  log: Buffer,
+  limits: LeveldbLogLimits = DEFAULT_LEVELDB_LOG_LIMITS,
+): Result<LeveldbLogInventory, RegionDecodeFailure> => {
+  const framed = readLeveldbLogFrames(
+    log,
+    {
+      logBytes: limits.logBytes,
+      recordBytes: limits.batchBytes,
+      recordCount: limits.recordCount,
+    },
+    {
+      logBytes: "artifact_limits.leveldb_wal.log_bytes",
+      recordBytes: "artifact_limits.leveldb_wal.batch_bytes",
+      recordCount: "artifact_limits.leveldb_wal.record_count",
+    },
+  );
+  if (!framed.ok) return framed;
+  const batches: LeveldbLogBatch[] = [];
+  let corruptBatches = 0;
+  let recordCount = 0;
+  for (const record of framed.value.records) {
+    const batch = parseLeveldbWriteBatch(record.payload, record.offset);
+    if (batch === undefined) {
+      corruptBatches += 1;
+      continue;
+    }
+    batches.push(batch);
+    recordCount += batch.records.length;
+    if (recordCount > limits.recordCount)
+      return err(
+        limit(
+          `LevelDB log holds more than the ${String(limits.recordCount)}-record admission.`,
+          "artifact_limits.leveldb_wal.record_count",
+          limits.recordCount,
+          recordCount,
+          "count",
+        ),
+      );
+  }
+  return ok({
+    batches,
+    corruptBatches,
+    droppedBlocks: framed.value.droppedBlocks,
+  });
 };

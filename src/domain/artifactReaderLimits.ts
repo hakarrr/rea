@@ -303,6 +303,19 @@ export const DEFAULT_LEVELDB_WAL_READER_LIMITS = {
   batch_bytes: 16 * 1024 * 1024,
   record_count: DEFAULT_ARTIFACT_MEMBER_COUNT,
 };
+export const DEFAULT_LEVELDB_MANIFEST_READER_LIMITS = {
+  manifest_bytes: 64 * 1024 * 1024,
+  edit_bytes: 16 * 1024 * 1024,
+  edit_count: DEFAULT_ARTIFACT_MEMBER_COUNT,
+};
+export const leveldbManifestReaderLimitsSchema = z.strictObject({
+  manifest_bytes: bytes,
+  edit_bytes: bytes,
+  edit_count: count,
+});
+export type LeveldbManifestReaderLimits = z.output<
+  typeof leveldbManifestReaderLimitsSchema
+>;
 export const leveldbWalReaderLimitsSchema = z.strictObject({
   log_bytes: bytes,
   batch_bytes: bytes,
@@ -610,6 +623,19 @@ export const artifactReaderLimitsInputSchema = z.strictObject({
     .describe(
       `LevelDB SSTable admission; omitted fields use ${JSON.stringify(DEFAULT_LEVELDB_SSTABLE_READER_LIMITS)}. Table bytes bound the whole file, block bytes bound one stored or decoded block, record count bounds retained entries.`,
     ),
+  leveldb_manifest: z
+    .strictObject({
+      manifest_bytes:
+        leveldbManifestReaderLimitsSchema.shape.manifest_bytes.exactOptional(),
+      edit_bytes:
+        leveldbManifestReaderLimitsSchema.shape.edit_bytes.exactOptional(),
+      edit_count:
+        leveldbManifestReaderLimitsSchema.shape.edit_count.exactOptional(),
+    })
+    .exactOptional()
+    .describe(
+      `LevelDB MANIFEST admission; omitted fields use ${JSON.stringify(DEFAULT_LEVELDB_MANIFEST_READER_LIMITS)}. Manifest bytes bound the whole file, edit bytes bound one reassembled VersionEdit record, edit count bounds retained edits.`,
+    ),
   leveldb_wal: z
     .strictObject({
       log_bytes: leveldbWalReaderLimitsSchema.shape.log_bytes.exactOptional(),
@@ -651,6 +677,7 @@ const readerLimitGroups = {
   dotnet_resources: dotnetResourcesReaderLimitsSchema,
   tar: tarReaderLimitsSchema,
   leveldb_sstable: leveldbSstableReaderLimitsSchema,
+  leveldb_manifest: leveldbManifestReaderLimitsSchema,
   leveldb_wal: leveldbWalReaderLimitsSchema,
   kubernetes_audit_log: kubernetesAuditLogReaderLimitsSchema,
 } as const;
@@ -677,6 +704,7 @@ export const artifactReaderLimitsSchema =
     dotnet_resources: dotnetResourcesReaderLimitsSchema.exactOptional(),
     zip: zipReaderLimitsSchema.exactOptional(),
     leveldb_sstable: leveldbSstableReaderLimitsSchema.exactOptional(),
+    leveldb_manifest: leveldbManifestReaderLimitsSchema.exactOptional(),
     leveldb_wal: leveldbWalReaderLimitsSchema.exactOptional(),
     kubernetes_audit_log: kubernetesAuditLogReaderLimitsSchema.exactOptional(),
   });
@@ -695,6 +723,7 @@ export const ARTIFACT_MEMBER_COUNT_PARAMETERS = [
   "artifact_limits.dotnet_resources.resource_count",
   "artifact_limits.dotnet_assembly.resource_count",
   "artifact_limits.leveldb_sstable.record_count",
+  "artifact_limits.leveldb_manifest.edit_count",
   "artifact_limits.leveldb_wal.record_count",
 ] as const satisfies readonly ArtifactReaderLimitParameter[];
 
@@ -767,6 +796,11 @@ export const resolveArtifactReaderLimits = (
     ...selected?.dotnet_resources,
   },
   tar: { ...DEFAULT_TAR_READER_LIMITS, ...selected?.tar },
+  leveldb_manifest: {
+    ...DEFAULT_LEVELDB_MANIFEST_READER_LIMITS,
+    edit_count: memberCount,
+    ...selected?.leveldb_manifest,
+  },
   leveldb_wal: {
     ...DEFAULT_LEVELDB_WAL_READER_LIMITS,
     record_count: memberCount,
@@ -813,6 +847,8 @@ export const artifactMemberCountSelected = (
       return selected?.zip?.member_count !== undefined;
     case "artifact_limits.leveldb_sstable.record_count":
       return selected?.leveldb_sstable?.record_count !== undefined;
+    case "artifact_limits.leveldb_manifest.edit_count":
+      return selected?.leveldb_manifest?.edit_count !== undefined;
     case "artifact_limits.leveldb_wal.record_count":
       return selected?.leveldb_wal?.record_count !== undefined;
   }

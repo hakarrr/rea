@@ -70,6 +70,7 @@ export const BINARY_TARGET_FORMAT_KINDS = {
   "systemd-journal": "archive",
   "auditd-log": "archive",
   "leveldb-sstable": "archive",
+  "leveldb-manifest": "archive",
   "leveldb-wal": "archive",
   "kubernetes-audit-log": "archive",
   plist: "artifact",

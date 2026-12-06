@@ -69,3 +69,48 @@ export type LeveldbWalMetadata = z.infer<typeof leveldbWalMetadataSchema>;
 export type LeveldbWalRecordMetadata = z.infer<
   typeof leveldbWalRecordMetadataSchema
 >;
+
+/** File-level facts one MANIFEST inventory established from its frames. */
+export const leveldbManifestMetadataSchema = z.strictObject({
+  kind: z.literal("leveldb-manifest"),
+  edits: uint32,
+  /** Edits whose VersionEdit payload did not decode after verified frames. */
+  corrupt_edits: uint32,
+  /** Block tails dropped after bad, short or unknown frames. */
+  dropped_blocks: uint32,
+  comparator: z.string().nullable(),
+  log_number: uint32.nullable(),
+  prev_log_number: uint32.nullable(),
+  next_file_number: uint32.nullable(),
+  last_sequence: sequence.nullable(),
+  /** Live (added minus deleted) table files, in add order. */
+  live_files: z.array(
+    z.strictObject({
+      level: uint32,
+      file_number: uint32,
+      file_size: offset,
+      /** Internal keys as hex; keys are arbitrary bytes. */
+      smallest_key_hex: z.string(),
+      largest_key_hex: z.string(),
+    }),
+  ),
+});
+
+/** One inventoried VersionEdit's identity: its position and set tags. */
+export const leveldbManifestEditMetadataSchema = z.strictObject({
+  kind: z.literal("leveldb-manifest-edit"),
+  /** The edit's position in the MANIFEST's record order. */
+  edit: uint32,
+  /** Wire names of the tags the edit sets. */
+  tags: z.array(z.string()),
+  new_files: uint32,
+  deleted_files: uint32,
+  compact_pointers: uint32,
+});
+
+export type LeveldbManifestMetadata = z.infer<
+  typeof leveldbManifestMetadataSchema
+>;
+export type LeveldbManifestEditMetadata = z.infer<
+  typeof leveldbManifestEditMetadataSchema
+>;

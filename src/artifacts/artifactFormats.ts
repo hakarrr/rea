@@ -72,6 +72,7 @@ import { NtfsMftArtifactReader } from "./NtfsMftArtifactReader.js";
 import { AuditdLogArtifactReader } from "./AuditdLogArtifactReader.js";
 import { LeveldbSstableArtifactReader } from "./LeveldbSstableArtifactReader.js";
 import { LeveldbWalArtifactReader } from "./LeveldbWalArtifactReader.js";
+import { LeveldbManifestArtifactReader } from "./LeveldbManifestArtifactReader.js";
 import { KubernetesAuditLogArtifactReader } from "./KubernetesAuditLogArtifactReader.js";
 import { AndroidOtaPayloadArtifactReader } from "./AndroidOtaPayloadArtifactReader.js";
 import { AndroidSuperImageArtifactReader } from "./AndroidSuperImageArtifactReader.js";
@@ -893,6 +894,18 @@ const NON_ZIP_FORMATS = {
         path,
         sourceOf(options),
         options.readerLimits?.leveldb_sstable,
+      ),
+  }),
+  "leveldb-manifest": container("leveldb-manifest", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    role: "resource",
+    readerLimitation:
+      "LevelDB MANIFEST inventory walks CRC-32C-verified frames into VersionEdits and lists each edit in record order; a bad, short or unknown frame drops the rest of its 32 KiB block and is reported. Edits extract as their raw payload bytes. The root metadata folds the edits into the comparator, log and file-number counters, the last sequence and the live table files; the table files themselves and the WAL are separate artifacts, and live-versus-deleted key resolution is not established. Set artifact_limits.leveldb_manifest.manifest_bytes, edit_bytes or edit_count to change the admissions.",
+    createReader: (path, options) =>
+      new LeveldbManifestArtifactReader(
+        path,
+        sourceOf(options),
+        options.readerLimits?.leveldb_manifest,
       ),
   }),
   "leveldb-wal": container("leveldb-wal", {

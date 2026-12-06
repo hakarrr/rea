@@ -154,6 +154,8 @@ const FORMAT_RECORD_HEADER_TOTALS: Readonly<
     metadata.kind === "systemd-journal" ? metadata.object_count : null,
   "leveldb-sstable": (metadata) =>
     metadata.kind === "leveldb-sstable" ? metadata.records : null,
+  "leveldb-manifest": (metadata) =>
+    metadata.kind === "leveldb-manifest" ? metadata.edits : null,
   "leveldb-wal": (metadata) =>
     metadata.kind === "leveldb-wal" ? metadata.records : null,
 };
