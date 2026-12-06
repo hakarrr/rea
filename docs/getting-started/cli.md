@@ -940,6 +940,17 @@ dependency groups with version ranges, and a ZIP contents inventory with
 path-derived folder roles. Missing or malformed `.nuspec` members still return
 the inventory with limitations. See [NuGet packages](../guides/managed/nuget-nupkg.md).
 
+Inventory a sysdiagnose archive by member name without extracting or parsing it:
+
+```bash
+rea inspect-sysdiagnose-bundle /absolute/path/to/sysdiagnose_2026.01.02_iPhone-OS.tar.gz --json
+```
+
+The workflow reports the packaging, the shared top-level folder, counts, name-based
+families and a capped member listing. Families are heuristics from names, and
+nested archives are listed and not opened. See
+[Sysdiagnose archives](../guides/managed/sysdiagnose-bundle.md).
+
 Inspect a VS Code `.vsix` without installing the extension or contacting a
 marketplace:
 

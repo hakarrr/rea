@@ -323,6 +323,11 @@ export const documentationSections = [
         route: "/nuget-nupkg",
       },
       {
+        text: "Sysdiagnose archives",
+        source: "guides/managed/sysdiagnose-bundle.md",
+        route: "/sysdiagnose-bundle",
+      },
+      {
         text: "VS Code extension packages",
         source: "guides/managed/vsix-package.md",
         route: "/vsix-package",

@@ -470,6 +470,19 @@ inventory and limitations. Encrypted members are listed and not extracted.
 Roles are folder conventions, not restore-time asset selection. See
 [NuGet packages](https://github.com/morluto/rea/blob/main/docs/guides/managed/nuget-nupkg.md).
 
+## Sysdiagnose archives
+
+Use `inspect_sysdiagnose_bundle` for an explicit local `.zip`, `.tar` or
+`.tar.gz` sysdiagnose when the question is what the archive holds: which
+logarchives, crash and spin reports, process or network snapshots it contains.
+No extraction, parsing or device access is involved. The CLI equivalent is
+`inspect-sysdiagnose-bundle PATH`. Preserve artifact SHA-256, packaging, the
+family counts and the listed members. Families come from member names only and
+are heuristics. Nested archives are listed and not opened, and recognized
+artifacts are not parsed by this tool. Per-member times are not reported.
+`entries_truncated` means more members exist than `max_listed_entries`. See
+[Sysdiagnose archives](https://github.com/morluto/rea/blob/main/docs/guides/managed/sysdiagnose-bundle.md).
+
 ## VS Code extension packages
 
 Use `inspect_vsix_package` for an explicit local `.vsix` when the question
