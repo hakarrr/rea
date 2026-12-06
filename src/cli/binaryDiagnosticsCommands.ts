@@ -328,6 +328,26 @@ export const registerBinaryDiagnosticsCommands = (
   registerContractCommand(
     cli,
     logger,
+    contract("inspect_installshield_header"),
+    {
+      description:
+        "Detect an InstallShield data1.hdr or data1.cab and report its common header and cabinet descriptor",
+      ...singleCallerPath,
+      fields: {
+        path: { description: "Local InstallShield data1.hdr or data1.cab" },
+      },
+    },
+    inspectWithService(
+      async () =>
+        (
+          await import("../composition/binaryDiagnostics/installShieldHeader.js")
+        ).createInstallShieldHeaderService(),
+      "rea-installshield-header",
+    ),
+  );
+  registerContractCommand(
+    cli,
+    logger,
     contract("inspect_binary_hardening"),
     {
       description:

@@ -1625,6 +1625,15 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
     ),
     typedFailures("tests/boundary/filesystem/peLoadConfig.test.ts"),
   ),
+  "rea-installshield-header": inProcess(
+    covered(
+      test(
+        "tests/boundary/filesystem/installShieldHeader.test.ts",
+        "retains completed InstallShield acquisition through %s",
+      ),
+    ),
+    typedFailures("tests/boundary/filesystem/installShieldHeader.test.ts"),
+  ),
   "rea-pe-overlay": inProcess(
     covered(
       test(

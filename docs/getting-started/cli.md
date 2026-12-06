@@ -2094,6 +2094,17 @@ Reports where the PE image ends on disk and the bytes appended after it. A
 certificate table inside that span is split from the other ranges. Use
 `--max-file-bytes` to set the read budget. See [PE overlay](../guides/native/pe-overlay.md).
 
+### InstallShield header
+
+```sh
+rea inspect-installshield-header /absolute/path/to/data1.hdr --json
+```
+
+Detects an InstallShield `data1.hdr` or `data1.cab` and reports its common
+header and cabinet descriptor, without extracting files. Use `--max-file-bytes`
+to set the read budget. See
+[InstallShield header](../guides/native/installshield-header.md).
+
 ### Binary hardening
 
 ```sh

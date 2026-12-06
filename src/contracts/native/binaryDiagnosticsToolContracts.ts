@@ -47,6 +47,10 @@ import {
   peOverlaySchema,
 } from "../../domain/native/peOverlay.js";
 import {
+  inspectInstallShieldHeaderInputSchema,
+  installShieldHeaderSchema,
+} from "../../domain/native/installShieldHeader.js";
+import {
   inspectRecordedCrashInputSchema,
   recordedCrashSchema,
 } from "../../domain/native/recordedCrash.js";
@@ -203,6 +207,23 @@ export const BINARY_DIAGNOSTICS_TOOL_CONTRACTS = [
       {
         title: "Report the overlay appended after a PE image",
         input: { path: "/artifacts/program" },
+      },
+    ],
+  },
+  {
+    name: "inspect_installshield_header",
+    availability: "standalone",
+    cli: true,
+    ...toolContractMetadata("inspect_installshield_header", evidenceEffects),
+    kind: "native-provider",
+    description:
+      "Detect an InstallShield cabinet header (data1.hdr, or the start of data1.cab) and report what its common header and cabinet descriptor declare, without executing anything or extracting files. Checks the ISc( signature and separates a Microsoft Cabinet (MSCF) from it, then reports the version word with the major version it maps to (unmapped version words report no major), the volume info, the descriptor offset and size, the file table offset and sizes and whether the two declared sizes agree, the directory and file counts, and how many of the 71 file group and 71 component offsets are set. The extent of the file table is checked against the file. File names, file groups, components, volume headers and compressed data are not decoded. A setup.exe wrapper, InstallScript bytecode and embedded MSI packages are not inspected. Reads one stable local regular file.",
+    inputSchema: inspectInstallShieldHeaderInputSchema,
+    outputSchema: evidenceResultOf(installShieldHeaderSchema),
+    examples: [
+      {
+        title: "Inspect the cabinet descriptor of an InstallShield data1.hdr",
+        input: { path: "/artifacts/data1.hdr" },
       },
     ],
   },

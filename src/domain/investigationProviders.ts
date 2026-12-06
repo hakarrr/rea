@@ -266,6 +266,13 @@ export const PE_OVERLAY_PROVIDER = Object.freeze({
   version: "1",
 } as const);
 
+/** Provider identity for the InstallShield header and cabinet descriptor reader. */
+export const INSTALLSHIELD_HEADER_PROVIDER = Object.freeze({
+  id: "rea-installshield-header",
+  name: "REA InstallShield header reader",
+  version: "1",
+} as const);
+
 /** Provider identity for the read-only release exposure audit. */
 export const RELEASE_EXPOSURE_PROVIDER = Object.freeze({
   id: "rea-release-exposure",

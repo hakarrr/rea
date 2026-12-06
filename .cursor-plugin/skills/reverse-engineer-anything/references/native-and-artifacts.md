@@ -265,6 +265,20 @@ plus SizeOfRawData; the loader's 512-byte rounded pointer is recorded per
 section and does not shorten that end. See
 [PE overlay](https://github.com/morluto/rea/blob/main/docs/guides/native/pe-overlay.md).
 
+## InstallShield header
+
+Use `inspect_installshield_header` for an explicit local InstallShield
+`data1.hdr` or `data1.cab` when the question is whether it is an InstallShield
+cabinet, which version word it carries, and how many directories, files, file
+groups and components its descriptor declares. The CLI equivalent is
+`inspect-installshield-header PATH`. Preserve artifact SHA-256, `version` with
+`version_scheme` and `major_version`, `descriptor_offset`, the directory and
+file counts and `file_table_sizes_agree`. A Microsoft Cabinet (`MSCF`) is
+refused as a different format. File names, groups, components and data are not
+decoded and nothing is extracted. A setup.exe wrapper, `setup.inx` bytecode and
+embedded MSI packages are not inspected. See
+[InstallShield header](https://github.com/morluto/rea/blob/main/docs/guides/native/installshield-header.md).
+
 ## Binary hardening
 
 Use `inspect_binary_hardening` for an explicit local ELF, PE, or Mach-O file

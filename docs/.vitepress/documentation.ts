@@ -159,6 +159,11 @@ export const documentationSections = [
         source: "guides/native/pe-overlay.md",
         route: "/pe-overlay",
       },
+      {
+        text: "InstallShield header",
+        source: "guides/native/installshield-header.md",
+        route: "/installshield-header",
+      },
       guideAtRoute(
         "Match native functions across builds",
         "/native-function-matching",
