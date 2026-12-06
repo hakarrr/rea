@@ -91,6 +91,7 @@ export const UNIT_LAYERS = Object.freeze(
       "rust",
       "signals",
       "sqlite",
+      "sysdiagnose",
       "uefi",
       "v8",
       "wasm",
