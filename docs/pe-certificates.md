@@ -92,13 +92,15 @@ and exactly two fields (type and value) in each attribute, as defined in
 [RFC 5280](https://www.rfc-editor.org/rfc/rfc5280.html#section-4.1.2.4).
 Malformed name structures fail before their text is reported. Decoded
 certificate name text, serials, validity spellings, and subject key identifiers
-share a 64 KiB budget per PKCS#7 payload, and each payload decodes at most
-16,384 ASN.1 values nested at most 64 levels deep. Dual-signed Windows binaries
+share the `max_decoded_text_bytes` budget per PKCS#7 payload (default 65,536
+bytes, 64 to 16 MiB), and each payload decodes at most `max_asn1_values` ASN.1
+values (default 16,384, 64 to 1,048,576), nested at most 64 levels deep. Dual-signed Windows binaries
 embed a nested signature and its RFC 3161 timestamp in unsigned attributes, and
-each embedding adds eight levels. Exhausting a fixed allowance returns a nonretryable
-`resource_constraint` error naming it, not an invalid-input error; this release
-has no runtime override, and `max_file_bytes` and `max_entries` do not raise
-it. Unsupported certificate name
+each embedding adds eight levels. Exhausting `max_asn1_values` or `max_decoded_text_bytes` returns a
+`resource_constraint` error with `details.limit` naming that field; raise it and
+retry. Nesting depth and OBJECT IDENTIFIER sizes stay fixed allowances that
+return a nonretryable `resource_constraint` error naming them, and
+`max_file_bytes` and `max_entries` do not raise them. Unsupported certificate name
 encodings, including GeneralString, fail explicitly. TeletexString (T.61)
 values are rendered with the ISO-8859-1 compatibility mapping used by OpenSSL;
 this is not a full T.61 decoder, so the result includes a limitation whenever

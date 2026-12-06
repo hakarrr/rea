@@ -5,6 +5,8 @@ import { knownCoverageStatusSchema } from "../coverage.js";
 
 import { digestSchema } from "../digests.js";
 import { absoluteLocalPathStringSchema } from "../localPath.js";
+import { parameterBudgetSchema } from "../parameterBudget.js";
+import { PE_CERTIFICATE_BUDGETS } from "./peCertificateBudgets.js";
 
 const uint = z.number().int().min(0).max(0xffffffff);
 const range = z.strictObject({ offset: uint, bytes: uint });
@@ -62,6 +64,16 @@ export const inspectPeCertificatesInputSchema = z.strictObject({
     .describe(
       "Maximum WIN_CERTIFICATE entries to examine; exceeding the budget fails without partial success",
     ),
+  max_asn1_values: parameterBudgetSchema(
+    PE_CERTIFICATE_BUDGETS.max_asn1_values,
+  ).describe(
+    "Maximum ASN.1 values decoded per PKCS#7 payload (default 16384); exceeding the budget fails without partial success",
+  ),
+  max_decoded_text_bytes: parameterBudgetSchema(
+    PE_CERTIFICATE_BUDGETS.max_decoded_text_bytes,
+  ).describe(
+    "Maximum decoded certificate text bytes per PKCS#7 payload, shared by every name, time and hex field (default 64 KiB); exceeding the budget fails without partial success",
+  ),
 });
 
 const distinguishedNameSchema = z.strictObject({

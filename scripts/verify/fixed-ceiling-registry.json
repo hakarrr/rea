@@ -487,9 +487,8 @@
   },
   "src/native/pe/PeCertificatesProvider.ts": {
     "selected.name": {
-      "class": "pending",
-      "issue": 14235,
-      "reason": "PE structural and retained-text allowances are resource policies (the PE file-size admission is #14167)."
+      "class": "representation",
+      "reason": "The ASN.1 nesting cap bounds decoder recursion and the OBJECT IDENTIFIER byte and arc caps bound arbitrary-precision growth; the value count and decoded-text budgets are the max_asn1_values and max_decoded_text_bytes parameters."
     }
   },
   "src/pcap/PcapCommand.ts": {

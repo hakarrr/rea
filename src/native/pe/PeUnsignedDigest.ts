@@ -2,6 +2,10 @@ import type { SignedAfterPackingExplanation } from "../../domain/artifactIntegri
 import { BinaryFormatFailure } from "../../domain/binaryContainer.js";
 import { ParseFailureError } from "../../domain/parseFailure.js";
 import { readPeImage } from "../../domain/native/peImage.js";
+import {
+  DEFAULT_PE_CERTIFICATE_ASN1_VALUES,
+  DEFAULT_PE_CERTIFICATE_DECODED_TEXT_BYTES,
+} from "../../domain/native/peCertificateBudgets.js";
 import { sha256Hex } from "../../kernel/sha256Hex.js";
 import { ArtifactReaderFailure } from "../../resources/index.js";
 import { PeCertificateAsn1Failure } from "./PeCertificateAsn1.js";
@@ -108,6 +112,8 @@ const signerSubjectsFromCertificateTable = (
         path: "/asar-unpacked-pe",
         max_file_bytes: bytes.length,
         max_entries: 64,
+        max_asn1_values: DEFAULT_PE_CERTIFICATE_ASN1_VALUES,
+        max_decoded_text_bytes: DEFAULT_PE_CERTIFICATE_DECODED_TEXT_BYTES,
       },
       (subject) => {
         if (subject === undefined) {

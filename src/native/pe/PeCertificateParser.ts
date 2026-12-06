@@ -213,7 +213,7 @@ const parsePeCertificateTable = (
         // WIN_CERTIFICATE to eight bytes. Bound CMS to its encoded ASN.1 root;
         // tolerate only the corresponding alignment bytes, never arbitrary
         // trailing data.
-        const root = readAsn1(entryPayload);
+        const root = readAsn1(entryPayload, input.max_asn1_values);
         const paddingBytes = entryPayload.length - root.end;
         const alignedLength = align8(WIN_CERTIFICATE_HEADER_BYTES + root.end);
         if (
@@ -224,7 +224,7 @@ const parsePeCertificateTable = (
         )
           fail("WIN_CERTIFICATE has invalid PKCS#7 alignment padding.");
         payload = entryPayload.subarray(0, root.end);
-        const parsed = parsePkcs7SignedData(root);
+        const parsed = parsePkcs7SignedData(root, input.max_decoded_text_bytes);
         if (onSignerSubject !== undefined) {
           const byIssuerSerial = new Map<
             string,

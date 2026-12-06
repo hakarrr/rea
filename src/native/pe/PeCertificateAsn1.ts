@@ -8,6 +8,10 @@ import {
 import { BinaryReader } from "../../domain/binaryContainer.js";
 import { isStrictUtf8 } from "../../domain/strictUtf8.js";
 import { byteToHex } from "../../kernel/byteToHex.js";
+import {
+  DEFAULT_PE_CERTIFICATE_ASN1_VALUES,
+  DEFAULT_PE_CERTIFICATE_DECODED_TEXT_BYTES,
+} from "../../domain/native/peCertificateBudgets.js";
 
 const OID_NAMES: Readonly<Record<string, string>> = {
   "1.2.840.113549.1.7.1": "data",
@@ -58,10 +62,6 @@ const fail = (message: string): never => {
   throw new PeCertificateAsn1Failure(message);
 };
 
-// Authenticode signatures with full chains and countersignatures decode to a
-// few thousand nodes; the budget bounds sibling fan-out, which depth does not.
-const ASN1_NODE_BUDGET = 16_384;
-
 // Windows dual signing embeds whole SignedData values in unsigned attributes:
 // a nested signature (1.3.6.1.4.1.311.2.4.1) holding an RFC 3161 timestamp
 // (1.3.6.1.4.1.311.3.3.1). Each embedding adds eight levels, and signed system
@@ -70,9 +70,12 @@ const ASN1_NODE_BUDGET = 16_384;
 const ASN1_DEPTH_BUDGET = 64;
 
 /** Decode one bounded ASN.1 TLV, including indefinite constructed BER values. */
-export const readAsn1 = (bytes: Buffer): Asn1BerNode => {
+export const readAsn1 = (
+  bytes: Buffer,
+  maxValues: number = DEFAULT_PE_CERTIFICATE_ASN1_VALUES,
+): Asn1BerNode => {
   try {
-    return new Asn1BerReader(bytes, ASN1_NODE_BUDGET, ASN1_DEPTH_BUDGET).read();
+    return new Asn1BerReader(bytes, maxValues, ASN1_DEPTH_BUDGET).read();
   } catch (cause: unknown) {
     if (cause instanceof Asn1BerFailure)
       throw new PeCertificateAsn1Failure(
@@ -104,20 +107,18 @@ export const oidName = (oid: string): string | null => OID_NAMES[oid] ?? null;
 const MAX_OID_BYTES = 256;
 const MAX_OID_ARC_BYTES = 32;
 
-// One PKCS#7 payload shares this ceiling. Real issuer and subject names are
-// far smaller; the cap stops one wide string from occupying the file budget.
-export const MAX_DECODED_NAME_BYTES = 65_536;
-
 interface DecodedNameBudget {
   remaining: number;
+  /** The caller's per-payload budget, for the refusal that names it. */
+  readonly limit: number;
   teletexStringCompatibilityUsed: boolean;
 }
 
 const chargeDecodedName = (budget: DecodedNameBudget, bytes: number): void => {
   if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > budget.remaining)
     throw new PeCertificateAsn1Failure(
-      `Certificate text exceeds the ${String(MAX_DECODED_NAME_BYTES)}-byte decoded budget.`,
-      { allowance: "decoded-text", limit: MAX_DECODED_NAME_BYTES },
+      `Certificate text exceeds the ${String(budget.limit)}-byte max_decoded_text_bytes budget.`,
+      { allowance: "decoded-text", limit: budget.limit },
     );
   budget.remaining -= bytes;
 };
@@ -517,7 +518,8 @@ const finishTbsCertificate = (
 export const parseCertificate = (
   node: Asn1BerNode,
   names: DecodedNameBudget = {
-    remaining: MAX_DECODED_NAME_BYTES,
+    remaining: DEFAULT_PE_CERTIFICATE_DECODED_TEXT_BYTES,
+    limit: DEFAULT_PE_CERTIFICATE_DECODED_TEXT_BYTES,
     teletexStringCompatibilityUsed: false,
   },
 ): ParsedCertificate => {
@@ -792,7 +794,10 @@ const parseSignedData = (
 };
 
 /** Decode ContentInfo wrapping SignedData; other content types remain unsupported. */
-export const parsePkcs7SignedData = (root: Asn1BerNode): ParsedSignedData => {
+export const parsePkcs7SignedData = (
+  root: Asn1BerNode,
+  maxDecodedTextBytes: number = DEFAULT_PE_CERTIFICATE_DECODED_TEXT_BYTES,
+): ParsedSignedData => {
   const children = sequence(root, "ContentInfo");
   const type = children[0];
   const content = children[1];
@@ -810,7 +815,8 @@ export const parsePkcs7SignedData = (root: Asn1BerNode): ParsedSignedData => {
   if (content.children.length !== 1)
     return fail("signedData content has unexpected trailing fields.");
   return parseSignedData(signedData, {
-    remaining: MAX_DECODED_NAME_BYTES,
+    remaining: maxDecodedTextBytes,
+    limit: maxDecodedTextBytes,
     teletexStringCompatibilityUsed: false,
   });
 };

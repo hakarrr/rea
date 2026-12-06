@@ -473,20 +473,29 @@ cliTest(
 
 cliTest.for([
   // Each repeated certificate decodes to 43 ASN.1 values and about 200 bytes
-  // of text, so 350 stay within the value allowance and exceed the text one.
+  // of text, so 350 stay within the value budget and exceed the text one.
   {
-    allowance: "decoded certificate text",
+    budget: "decoded certificate text",
     certificates: 350,
-    limits: { max_decoded_text_bytes: 65_536 },
+    parameter: "max_decoded_text_bytes",
+    flag: "--max-decoded-text-bytes",
+    value: 65_536,
+    raised: 16_777_216,
   },
   {
-    allowance: "ASN.1 value count",
+    budget: "ASN.1 value count",
     certificates: 600,
-    limits: { max_asn1_values: 16_384 },
+    parameter: "max_asn1_values",
+    flag: "--max-asn1-values",
+    value: 16_384,
+    raised: 1_048_576,
   },
 ])(
-  "reports the fixed $allowance allowance as a resource constraint",
-  async ({ certificates, limits }, { cli }) => {
+  "refuses past the default $budget budget and succeeds once it is raised",
+  async (
+    { certificates, parameter, flag, value, raised },
+    { cli },
+  ) => {
     const root = await createTestTempDirectory("rea-pe-cert-cli-allowance-");
     const path = join(root, "large.exe");
     await writeFile(
@@ -494,23 +503,35 @@ cliTest.for([
       peCertificateFixture(false, repeatedCertificateSignedData(certificates)),
     );
 
-    const result = await cli.run({
+    const refused = await cli.run({
       arguments: ["inspect-pe-certificates", path, "--json"],
     });
 
-    expect(result.exitCode).toBe(1);
-    expect(result.json).toMatchObject({
+    expect(refused.exitCode).toBe(1);
+    expect(refused.json).toMatchObject({
       code: "resource_constraint",
-      retryable: false,
       details: {
         operation: "inspect_pe_certificates",
-        reported_limits: limits,
-        refusal: {
-          kind: "fixed_ceiling",
-          allowance_kind: "parser",
-          limit: Object.values(limits)[0],
-        },
+        reported_limits: { [parameter]: value },
+        limit: { parameter, effective_value: value },
       },
     });
+
+    // The 600-certificate payload also exceeds the text default.
+    const extra =
+      parameter === "max_asn1_values"
+        ? ["--max-decoded-text-bytes", "16777216"]
+        : [];
+    const accepted = await cli.run({
+      arguments: [
+        "inspect-pe-certificates",
+        path,
+        flag,
+        String(raised),
+        ...extra,
+        "--json",
+      ],
+    });
+    expect(accepted.exitCode, accepted.stderr).toBe(0);
   },
 );

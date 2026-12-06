@@ -14,13 +14,17 @@ import {
 } from "../../resources/index.js";
 import type { PeCertificatesPort } from "../../ports/binaryDiagnostics/PeCertificatesPort.js";
 import type { ExecutionOptions } from "../../ports/AnalysisProvider.js";
-import { AnalysisResourceConstraintError } from "../../domain/analysisErrorCore.js";
+import {
+  AnalysisResourceConstraintError,
+  sessionSettingConstraint,
+} from "../../domain/analysisErrorCore.js";
 import {
   MAX_INSPECT_PE_CERTIFICATE_ENTRIES,
   MAX_INSPECT_PE_CERTIFICATE_FILE_BYTES,
   type InspectPeCertificatesInput,
 } from "../../domain/native/peCertificates.js";
 import { err, ok } from "../../domain/result.js";
+import { peCertificateBudgetLimit } from "../../domain/native/peCertificateBudgets.js";
 import { fixedAllowanceOptions } from "../../domain/fixedAllowanceRemediation.js";
 import { PE_CERTIFICATES_PROVIDER } from "../../domain/investigationProviders.js";
 import {
@@ -93,26 +97,36 @@ const entryBudgetRemediation = (input: InspectPeCertificatesInput): string =>
     ? `The image exceeds the ${String(MAX_INSPECT_PE_CERTIFICATE_ENTRIES)}-entry certificate-table ceiling this operation accepts; select a smaller artifact.`
     : `Raise max_entries above ${String(input.max_entries)} or select a smaller artifact; the limit is the caller-selected certificate entry budget.`;
 
-/** A fixed PKCS#7 decoder allowance; neither request fields nor retries raise it. */
+/**
+ * A PKCS#7 decoder refusal. The value count and decoded-text budgets are
+ * per-call parameters; the nesting and OBJECT IDENTIFIER allowances bound
+ * recursion and arbitrary-precision growth and stay fixed. A budget walk stops
+ * at its first excess, so no required_value is claimed.
+ */
 const decoderAllowanceFailure = (
   cause: PeCertificateAsn1Failure,
   { allowance, limit }: PeCertificateDecodeAllowance,
 ) => {
+  if (allowance === "asn1-nodes" || allowance === "decoded-text") {
+    const parameter =
+      allowance === "asn1-nodes" ? "max_asn1_values" : "max_decoded_text_bytes";
+    return sessionSettingConstraint(
+      OPERATION,
+      "memory",
+      `PKCS#7 signedData exceeds the ${parameter} budget: ${cause.message}`,
+      { [parameter]: limit },
+      {
+        cause,
+        retryable: false,
+        limit: peCertificateBudgetLimit(parameter, limit),
+      },
+    );
+  }
   const selected = {
-    "asn1-nodes": {
-      limits: { max_asn1_values: limit },
-      name: "The PE certificate ASN.1 value allowance",
-      unit: "values per PKCS#7 payload",
-    },
     "asn1-depth": {
       limits: { max_asn1_depth: limit },
       name: "The PE certificate ASN.1 nesting allowance",
       unit: "nesting levels per PKCS#7 payload",
-    },
-    "decoded-text": {
-      limits: { max_decoded_text_bytes: limit },
-      name: "The PE certificate decoded-text allowance",
-      unit: "bytes per PKCS#7 payload",
     },
     "oid-bytes": {
       limits: { max_oid_bytes: limit },

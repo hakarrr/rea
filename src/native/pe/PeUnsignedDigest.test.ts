@@ -7,7 +7,7 @@ import {
   pkcs7SignedDataFixture,
 } from "./PeCertificates.fixture.js";
 import { parsePeCertificatesFromBytes } from "./PeCertificateParser.js";
-import { MAX_DECODED_NAME_BYTES } from "./PeCertificateAsn1.js";
+import { DEFAULT_PE_CERTIFICATE_DECODED_TEXT_BYTES as MAX_DECODED_NAME_BYTES } from "../../domain/native/peCertificateBudgets.js";
 import {
   explainPeSignedAfterPacking,
   rebuildPeBytesWithoutCertificateTable,

@@ -31,6 +31,15 @@ const encapsulated = (depth: number): Buffer => {
   );
 };
 
+const writePe = async (payload: Buffer): Promise<string> => {
+  const path = join(
+    await createTestTempDirectory("rea-pe-decoder-budget-"),
+    "inert.exe",
+  );
+  await writeFile(path, peCertificateFixture(false, payload));
+  return path;
+};
+
 const inspect = async (payload: Buffer) => {
   const path = join(
     await createTestTempDirectory("rea-pe-decoder-allowance-"),
@@ -54,18 +63,6 @@ it.each([
     limits: { max_asn1_depth: 64 },
     ceiling: { limit: 64, unit: "nesting levels per PKCS#7 payload" },
   },
-  {
-    name: "nodes",
-    payload: () => repeatedCertificateSignedData(600),
-    limits: { max_asn1_values: 16_384 },
-    ceiling: { limit: 16_384, unit: "values per PKCS#7 payload" },
-  },
-  {
-    name: "text",
-    payload: () => repeatedCertificateSignedData(350),
-    limits: { max_decoded_text_bytes: 65_536 },
-    ceiling: { limit: 65_536, unit: "bytes per PKCS#7 payload" },
-  },
 ])(
   "reports the fixed $name allowance with its own resource and recovery",
   async ({ payload, limits, ceiling }) => {
@@ -81,6 +78,50 @@ it.each([
       kind: "parser",
       ...ceiling,
     });
+  },
+);
+
+it.each([
+  {
+    name: "max_asn1_values",
+    payload: () => repeatedCertificateSignedData(600),
+    // The repeated-certificate payload also exceeds the text default.
+    raised: { max_asn1_values: 1_048_576, max_decoded_text_bytes: 16_777_216 },
+    default: 16_384,
+  },
+  {
+    name: "max_decoded_text_bytes",
+    payload: () => repeatedCertificateSignedData(350),
+    raised: { max_decoded_text_bytes: 16_777_216 },
+    default: 65_536,
+  },
+])(
+  "refuses past the default $name budget and succeeds once it is raised",
+  async ({ name, payload, raised, default: limit }) => {
+    const path = await writePe(payload());
+    const provider = new PeCertificatesProvider();
+    try {
+      const refused = await provider.inspect(
+        inspectPeCertificatesInputSchema.parse({ path }),
+      );
+      expect(refused.ok).toBe(false);
+      if (refused.ok) throw new Error("Expected budget refusal");
+      expect(refused.error).toBeInstanceOf(AnalysisResourceConstraintError);
+      if (!(refused.error instanceof AnalysisResourceConstraintError))
+        throw refused.error;
+      expect(refused.error.reportedLimits).toEqual({ [name]: limit });
+      expect(refused.error.limit).toMatchObject({
+        parameter: name,
+        effective_value: limit,
+      });
+      expect(refused.error.limit?.required_value).toBeUndefined();
+      const accepted = await provider.inspect(
+        inspectPeCertificatesInputSchema.parse({ path, ...raised }),
+      );
+      expect(accepted.ok).toBe(true);
+    } finally {
+      await provider.close();
+    }
   },
 );
 

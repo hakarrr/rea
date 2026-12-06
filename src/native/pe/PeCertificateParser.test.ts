@@ -669,7 +669,7 @@ it("keeps subjectKeyIdentifier bytes on the signer", async () => {
         ),
       ),
     ),
-  ).rejects.toThrow(/decoded budget/u);
+  ).rejects.toThrow(/max_decoded_text_bytes budget/u);
 });
 
 it("rejects a SignerInfo version that does not match its sid", async () => {
@@ -1303,7 +1303,7 @@ it("decodes BMPString names once and shares the decoded-byte budget", () => {
       directoryName(der(0x1e, Buffer.alloc(half))),
     ),
   );
-  expect(() => parseCertificate(over)).toThrow(/decoded budget/u);
+  expect(() => parseCertificate(over)).toThrow(/max_decoded_text_bytes budget/u);
   const universal = Buffer.alloc(MAX_DECODED_NAME_BYTES + 4);
   expect(() =>
     parseCertificate(
@@ -1314,7 +1314,7 @@ it("decodes BMPString names once and shares the decoded-byte budget", () => {
         ),
       ),
     ),
-  ).toThrow(/decoded budget/u);
+  ).toThrow(/max_decoded_text_bytes budget/u);
 });
 
 it("decodes UniversalString names as UTF-32BE", () => {
