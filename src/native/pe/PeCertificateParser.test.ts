@@ -1303,7 +1303,9 @@ it("decodes BMPString names once and shares the decoded-byte budget", () => {
       directoryName(der(0x1e, Buffer.alloc(half))),
     ),
   );
-  expect(() => parseCertificate(over)).toThrow(/max_decoded_text_bytes budget/u);
+  expect(() => parseCertificate(over)).toThrow(
+    /max_decoded_text_bytes budget/u,
+  );
   const universal = Buffer.alloc(MAX_DECODED_NAME_BYTES + 4);
   expect(() =>
     parseCertificate(

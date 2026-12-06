@@ -53,8 +53,7 @@ export class PeCertificatesProvider implements PeCertificatesPort {
 
   async inspect(input: InspectPeCertificatesInput, options?: ExecutionOptions) {
     let observed:
-      | { readonly sha256: string; readonly bytes: number }
-      | undefined;
+      { readonly sha256: string; readonly bytes: number } | undefined;
     try {
       return await this.#resources.run(async () =>
         withStableArtifactHandle(

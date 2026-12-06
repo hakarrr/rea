@@ -492,10 +492,7 @@ cliTest.for([
   },
 ])(
   "refuses past the default $budget budget and succeeds once it is raised",
-  async (
-    { certificates, parameter, flag, value, raised },
-    { cli },
-  ) => {
+  async ({ certificates, parameter, flag, value, raised }, { cli }) => {
     const root = await createTestTempDirectory("rea-pe-cert-cli-allowance-");
     const path = join(root, "large.exe");
     await writeFile(
@@ -517,7 +514,24 @@ cliTest.for([
       },
     });
 
-    // The 600-certificate payload also exceeds the text default.
+    // The 600-certificate payload also exceeds the text default. Raising only
+    // the text budget must leave the ASN.1 value budget as the one that fires.
+    if (parameter === "max_asn1_values") {
+      const textOnly = await cli.run({
+        arguments: [
+          "inspect-pe-certificates",
+          path,
+          "--max-decoded-text-bytes",
+          "16777216",
+          "--json",
+        ],
+      });
+      expect(textOnly.exitCode).toBe(1);
+      expect(textOnly.json).toMatchObject({
+        code: "resource_constraint",
+        details: { limit: { parameter: "max_asn1_values" } },
+      });
+    }
     const extra =
       parameter === "max_asn1_values"
         ? ["--max-decoded-text-bytes", "16777216"]
