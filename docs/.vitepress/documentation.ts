@@ -435,6 +435,21 @@ export const documentationSections = [
     ],
   },
   {
+    text: "LevelDB stores",
+    items: [
+      guideAtRoute(
+        "LevelDB sorted tables",
+        "/leveldb-sstable",
+        "guides/artifacts/",
+      ),
+      guideAtRoute(
+        "LevelDB write-ahead logs",
+        "/leveldb-wal",
+        "guides/artifacts/",
+      ),
+    ],
+  },
+  {
     text: "Audit logs",
     items: [
       {

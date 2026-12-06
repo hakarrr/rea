@@ -69,6 +69,8 @@ export const BINARY_TARGET_FORMAT_KINDS = {
   "ntfs-mft": "archive",
   "systemd-journal": "archive",
   "auditd-log": "archive",
+  "leveldb-sstable": "archive",
+  "leveldb-wal": "archive",
   "kubernetes-audit-log": "archive",
   plist: "artifact",
   javascript: "artifact",

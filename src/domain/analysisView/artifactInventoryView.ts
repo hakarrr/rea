@@ -152,6 +152,10 @@ const FORMAT_RECORD_HEADER_TOTALS: Readonly<
 > = {
   "systemd-journal": (metadata) =>
     metadata.kind === "systemd-journal" ? metadata.object_count : null,
+  "leveldb-sstable": (metadata) =>
+    metadata.kind === "leveldb-sstable" ? metadata.records : null,
+  "leveldb-wal": (metadata) =>
+    metadata.kind === "leveldb-wal" ? metadata.records : null,
 };
 
 /** What a `format_record_headers` page must re-read, from the parent inventory. */

@@ -1,0 +1,71 @@
+import { z } from "zod";
+import { offset, uint32 } from "./primitives.js";
+
+/** Sequence numbers pack 56 bits, inside JavaScript's safe integers. */
+const sequence = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
+
+/** File-level facts one table inventory established from its own bytes. */
+export const leveldbSstableMetadataSchema = z.strictObject({
+  kind: z.literal("leveldb-sstable"),
+  data_blocks: uint32,
+  records: uint32,
+  /** Records by internal-key value type; tombstones name deleted state. */
+  value_records: uint32,
+  deletion_records: uint32,
+  /** Oldest and newest sequence numbers the records carry. */
+  oldest_sequence: sequence.nullable(),
+  newest_sequence: sequence.nullable(),
+  properties_entries: uint32,
+  /** Index entries that named no decodable data block handle. */
+  malformed_index_entries: uint32,
+});
+
+/** One inventoried record's identity: its internal key and value length. */
+export const leveldbSstableRecordMetadataSchema = z.strictObject({
+  kind: z.literal("leveldb-sstable-record"),
+  /** The user key as hex; keys are arbitrary Chromium-serialized bytes. */
+  user_key_hex: z.string(),
+  sequence,
+  value_type: z.enum(["value", "deletion"]),
+  value_length: offset,
+  /** The record's data block in the table file, trailer excluded. */
+  block_offset: offset,
+  block_size: offset,
+});
+
+export type LeveldbSstableMetadata = z.infer<
+  typeof leveldbSstableMetadataSchema
+>;
+export type LeveldbSstableRecordMetadata = z.infer<
+  typeof leveldbSstableRecordMetadataSchema
+>;
+
+/** File-level facts one write-ahead log inventory established from its frames. */
+export const leveldbWalMetadataSchema = z.strictObject({
+  kind: z.literal("leveldb-wal"),
+  batches: uint32,
+  records: uint32,
+  /** Batches whose WriteBatch framing did not parse after CRC-verified frames. */
+  corrupt_batches: uint32,
+  /** Block tails dropped after bad, short or unknown frames. */
+  dropped_blocks: uint32,
+  /** Oldest and newest sequence numbers the batches carry. */
+  oldest_sequence: sequence.nullable(),
+  newest_sequence: sequence.nullable(),
+});
+
+/** One inventoried WriteBatch record's identity. */
+export const leveldbWalRecordMetadataSchema = z.strictObject({
+  kind: z.literal("leveldb-wal-record"),
+  /** The user key as hex; keys are arbitrary Chromium-serialized bytes. */
+  user_key_hex: z.string(),
+  sequence,
+  /** The record's WriteBatch in log order. */
+  batch: uint32,
+  value_length: offset,
+});
+
+export type LeveldbWalMetadata = z.infer<typeof leveldbWalMetadataSchema>;
+export type LeveldbWalRecordMetadata = z.infer<
+  typeof leveldbWalRecordMetadataSchema
+>;

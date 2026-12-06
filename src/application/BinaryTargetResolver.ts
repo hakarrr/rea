@@ -92,6 +92,9 @@ import {
   ISO9660_SIGNATURE_BYTES,
 } from "../domain/iso9660/iso9660Structures.js";
 import { DFUSE_SUFFIX_BYTES } from "../domain/firmware/dfuse.js";
+
+/** Bytes read from a file's end to test the LevelDB table footer magic. */
+const LEVELDB_CLASSIFICATION_SUFFIX_BYTES = 16;
 import {
   locateEspFlashLayout,
   type EspFlashSelection,
@@ -906,6 +909,21 @@ const detectArtifactFormat = async (
       recognitionInput(),
       recognition.index,
     );
+  }
+  // A LevelDB table declares itself only in its footer's final bytes, so a
+  // file no prefix recognizer claimed earns one bounded suffix read before
+  // the native and named routes.
+  if (suffix === undefined) {
+    suffix =
+      initial.size < LEVELDB_CLASSIFICATION_SUFFIX_BYTES
+        ? new Uint8Array(0)
+        : await readCachedRange(
+            initial.size - LEVELDB_CLASSIFICATION_SUFFIX_BYTES,
+            LEVELDB_CLASSIFICATION_SUFFIX_BYTES,
+          );
+    const bySuffix = recognizeArtifactFormat(recognitionInput());
+    if (bySuffix?.state === "recognized" && bySuffix.format !== "zip")
+      return bySuffix.format;
   }
   const named = namedArtifactFormat(lower);
   if (named !== undefined && !claimsExecutableHeader(magic, initial.size))

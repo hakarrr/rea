@@ -119,6 +119,12 @@ import {
   mqlProgramMetadataSchema,
 } from "./formatMetadata/mqlProgramMetadata.js";
 import { ndsEntryMetadataSchema, ndsMetadataSchema } from "./ndsRom.js";
+import {
+  leveldbSstableMetadataSchema,
+  leveldbSstableRecordMetadataSchema,
+  leveldbWalMetadataSchema,
+  leveldbWalRecordMetadataSchema,
+} from "./formatMetadata/leveldbMetadata.js";
 
 export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   godotPckMetadataSchema,
@@ -129,6 +135,10 @@ export const artifactFormatMetadataSchema = z.discriminatedUnion("kind", [
   wxapkgEntryMetadataSchema,
   tarMetadataSchema,
   tarEntryMetadataSchema,
+  leveldbSstableMetadataSchema,
+  leveldbSstableRecordMetadataSchema,
+  leveldbWalMetadataSchema,
+  leveldbWalRecordMetadataSchema,
   arMetadataSchema,
   arEntryMetadataSchema,
   dotnetResourcesMetadataSchema,
@@ -305,6 +315,24 @@ const declarationsByKind: {
    * times vary between otherwise equal builds.
    */
   "tar-entry": declaredFields("typeflag", "mode", "link_name"),
+  "leveldb-sstable":
+    "Its fields come from the table's own bytes, which content comparison covers.",
+  /** A record's identity across compactions: its internal key and value length. */
+  "leveldb-sstable-record": declaredFields(
+    "user_key_hex",
+    "sequence",
+    "value_type",
+    "value_length",
+  ),
+  "leveldb-wal":
+    "Its fields come from the log's own bytes, which content comparison covers.",
+  /** A record's identity in log order: its key, sequence and value length. */
+  "leveldb-wal-record": declaredFields(
+    "user_key_hex",
+    "sequence",
+    "batch",
+    "value_length",
+  ),
   pyinstaller:
     "Its fields come from the archive's own bytes, which content comparison covers.",
   /** Declaration identity that is stable across archive layout changes. */

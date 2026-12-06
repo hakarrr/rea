@@ -319,6 +319,8 @@ export interface ArtifactReader {
     | "ntfs-mft"
     | "systemd-journal"
     | "auditd-log"
+    | "leveldb-sstable"
+    | "leveldb-wal"
     | "kubernetes-audit-log"
     | "pkg"
     | "file";

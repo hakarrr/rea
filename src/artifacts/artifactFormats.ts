@@ -70,6 +70,8 @@ import { UefiArtifactReader } from "../uefi/UefiArtifactReader.js";
 import { Uf2ArtifactReader } from "./Uf2ArtifactReader.js";
 import { NtfsMftArtifactReader } from "./NtfsMftArtifactReader.js";
 import { AuditdLogArtifactReader } from "./AuditdLogArtifactReader.js";
+import { LeveldbSstableArtifactReader } from "./LeveldbSstableArtifactReader.js";
+import { LeveldbWalArtifactReader } from "./LeveldbWalArtifactReader.js";
 import { KubernetesAuditLogArtifactReader } from "./KubernetesAuditLogArtifactReader.js";
 import { AndroidOtaPayloadArtifactReader } from "./AndroidOtaPayloadArtifactReader.js";
 import { AndroidSuperImageArtifactReader } from "./AndroidSuperImageArtifactReader.js";
@@ -878,6 +880,32 @@ const NON_ZIP_FORMATS = {
       "auditd log inventory reports record and event totals, per-type counts and a bounded window of events joined on their full audit event identity (node, timestamp and serial), with duplicate, out-of-order and malformed records counted. Per-record identity is retained for a bounded window of recent events; events and records past it are counted in the totals but their duplicate and interleaving status is not established. Record key-value fields, hex and escaped values, argument ordering and decoded syscall or permission meanings are not interpreted; the log is not treated as complete or authentic.",
     createReader: (path, options) =>
       new AuditdLogArtifactReader(path, sourceOf(options)),
+  }),
+  // A table's records are served as members: a value record extracts its
+  // value bytes and a tombstone extracts empty. Nothing in it is executed.
+  "leveldb-sstable": container("leveldb-sstable", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    role: "resource",
+    readerLimitation:
+      "LevelDB table inventory lists every internal-key record in the table's data blocks, including superseded versions and deletion tombstones, after each block's masked CRC-32C verifies; Snappy blocks decompress under the block-byte admission. Opening a record re-verifies its block before the value is served. The MANIFEST, write-ahead logs and live-versus-deleted resolution across files are not established; one table is inventoried as stored. Set artifact_limits.leveldb_sstable.table_bytes, block_bytes or record_count to change the admissions.",
+    createReader: (path, options) =>
+      new LeveldbSstableArtifactReader(
+        path,
+        sourceOf(options),
+        options.readerLimits?.leveldb_sstable,
+      ),
+  }),
+  "leveldb-wal": container("leveldb-wal", {
+    ...EXTRACTABLE_ROLE_CONTAINER,
+    role: "resource",
+    readerLimitation:
+      "LevelDB write-ahead log inventory walks CRC-32C-verified frames into WriteBatches and lists each batch's records in log order; a bad, short or unknown frame drops the rest of its 32 KiB block and is reported. Batch records extract as their value bytes, deletions as zero bytes. The MANIFEST, table files and live-versus-deleted resolution across files are not established; one log is inventoried as stored. Set artifact_limits.leveldb_wal.log_bytes, batch_bytes or record_count to change the admissions.",
+    createReader: (path, options) =>
+      new LeveldbWalArtifactReader(
+        path,
+        sourceOf(options),
+        options.readerLimits?.leveldb_wal,
+      ),
   }),
   "kubernetes-audit-log": described("kubernetes-audit-log", {
     ...plain,

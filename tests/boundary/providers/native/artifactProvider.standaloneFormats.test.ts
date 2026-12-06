@@ -13,6 +13,8 @@ import {
   gbaRom,
 } from "../../../../src/domain/handheldRom.fixture.js";
 import { megaDriveRom } from "../../../../src/domain/megaDriveRom.fixture.js";
+import { buildLeveldbSstable } from "../../../../src/domain/leveldb/leveldbTable.fixture.js";
+import { buildLeveldbLog } from "../../../../src/domain/leveldb/leveldbLog.fixture.js";
 import { mqlProgram } from "../../../../src/domain/mqlProgram.fixture.js";
 import { n64RomImage } from "../../../../src/domain/n64Rom.fixture.js";
 import { psxExe } from "../../../../src/domain/psxExe.fixture.js";
@@ -307,6 +309,73 @@ it("classifies a synthetic Mega Drive ROM", async () => {
   );
 
   expect(inspection.subject.root_format).toBe("mega-drive-rom");
+});
+
+it("inventories a Chromium LevelDB table as leveldb-sstable", async () => {
+  const directory = await createTestTempDirectory("rea-leveldb-sstable-");
+  const path = await writeBytes("000005.ldb", () =>
+    buildLeveldbSstable({
+      records: [
+        { userKey: "alpha", sequence: 7, type: "value", value: "one" },
+        { userKey: "beta", sequence: 9, type: "deletion" },
+      ],
+    }),
+  )(directory);
+  const reply = await runProviderAnalysis(path, "inspect_artifact", {}).then(
+    projectCliAnalysisResult,
+  );
+  const evidence = parseEvidence(reply);
+  const inspection = artifactInspectionResultSchema.parse(
+    evidence.normalized_result,
+  );
+  expect(
+    inspection.subject.root_format,
+    JSON.stringify(reply).slice(0, 800),
+  ).toBe("leveldb-sstable");
+  const inventory = inspection.substeps[0]?.evidence.normalized_result;
+  expect(
+    inventory?.occurrences.find((row) => row.logical_path === ".")
+      ?.format_metadata,
+  ).toMatchObject({
+    kind: "leveldb-sstable",
+    records: 2,
+    value_records: 1,
+    deletion_records: 1,
+    oldest_sequence: 7,
+    newest_sequence: 9,
+  });
+});
+
+it("inventories a Chromium LevelDB log as leveldb-wal", async () => {
+  const directory = await createTestTempDirectory("rea-leveldb-wal-");
+  const path = await writeBytes("000003.log", () =>
+    buildLeveldbLog({
+      batches: [
+        {
+          sequence: 7,
+          records: [{ userKey: "alpha", value: "one" }, { userKey: "beta" }],
+        },
+      ],
+    }),
+  )(directory);
+  const reply = await runProviderAnalysis(path, "inspect_artifact", {}).then(
+    projectCliAnalysisResult,
+  );
+  const inspection = artifactInspectionResultSchema.parse(
+    parseEvidence(reply).normalized_result,
+  );
+  expect(inspection.subject.root_format).toBe("leveldb-wal");
+  const inventory = inspection.substeps[0]?.evidence.normalized_result;
+  expect(
+    inventory?.occurrences.find((row) => row.logical_path === ".")
+      ?.format_metadata,
+  ).toMatchObject({
+    kind: "leveldb-wal",
+    batches: 1,
+    records: 2,
+    oldest_sequence: 7,
+    newest_sequence: 8,
+  });
 });
 
 it("inventories a Nintendo 64 ROM in any byte order as n64-rom", async () => {

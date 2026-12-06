@@ -60,6 +60,8 @@ import { observePythonBytecodePrefix } from "./python/pythonBytecodeIdentity.js"
 import { hasEvtxHeader } from "./evtxArchive/evtxArchiveFormat.js";
 import { hasSqliteHeader } from "./sqliteFormat.js";
 import { recognizeTarPrefix, tarHeaderRefusal } from "./tarFormat.js";
+import { hasLeveldbLogFrame } from "./leveldb/leveldbLog.js";
+import { hasLeveldbTableMagic } from "./leveldb/leveldbTable.js";
 import {
   hasDdsHeader,
   hasGlbHeader,
@@ -128,6 +130,8 @@ export type RecognizedArtifactFormat = Extract<
   | "ntfs-mft"
   | "systemd-journal"
   | "auditd-log"
+  | "leveldb-sstable"
+  | "leveldb-wal"
   | "kubernetes-audit-log"
   | "plist"
   | StandaloneArtifactFormat
@@ -372,6 +376,18 @@ export const ARTIFACT_FORMAT_RECOGNIZERS: readonly ArtifactFormatRecognizer[] =
     when("ntfs-mft", hasMftFileRecordHeader),
     when("systemd-journal", hasSystemdJournalHeader),
     when("auditd-log", hasAuditdLogRecord),
+    // A log opens with a CRC-verified frame; a first frame longer than the
+    // route's prefix is not claimed.
+    ({ prefix }) =>
+      hasLeveldbLogFrame(prefix)
+        ? { state: "recognized", format: "leveldb-wal" }
+        : undefined,
+    // A table declares itself at its end: the footer's final 8 bytes. A
+    // route reads the classification suffix before falling through.
+    ({ suffix }) =>
+      suffix !== undefined && hasLeveldbTableMagic(suffix)
+        ? { state: "recognized", format: "leveldb-sstable" }
+        : undefined,
     ({ prefix, fileSize, kubernetesAuditEvent }) => {
       if (
         kubernetesAuditEvent === undefined &&

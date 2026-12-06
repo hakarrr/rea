@@ -191,6 +191,8 @@ The [REA website](https://rea.tools/) has worked examples and product pages.
 ## Audit logs
 
 - [Kubernetes audit logs](guides/artifacts/kubernetes-audit-logs.md)
+- [LevelDB tables](guides/artifacts/leveldb-sstable.md)
+- [LevelDB write-ahead logs](guides/artifacts/leveldb-wal.md)
 
 ## Process capture and instrumentation
 
