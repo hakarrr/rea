@@ -29,5 +29,6 @@ export const APK_SIGNATURE_BUDGETS = {
 export type ApkSignatureBudget = keyof typeof APK_SIGNATURE_BUDGETS;
 
 /** The per-call budget that stopped an APK signature inspection. */
-export const apkSignatureBudgetLimit =
-  parameterBudgetLimitFor(APK_SIGNATURE_BUDGETS);
+export const apkSignatureBudgetLimit = parameterBudgetLimitFor(
+  APK_SIGNATURE_BUDGETS,
+);

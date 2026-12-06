@@ -628,7 +628,10 @@ const registerSigningStructureFailureCases = () => {
       (result.error as AnalysisResourceConstraintError).limit,
     ).not.toHaveProperty("required_value");
     const raised = await provider.inspect({
-      path: await write("huge-raised.apk", syntheticSigned([{ id: V2, value }])),
+      path: await write(
+        "huge-raised.apk",
+        syntheticSigned([{ id: V2, value }]),
+      ),
       max_output_bytes: 32 * 1024 * 1024,
     });
     expect(raised.ok, raised.ok ? "" : raised.error.message).toBe(true);

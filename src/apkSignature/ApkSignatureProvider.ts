@@ -389,8 +389,7 @@ export class ApkSignatureProvider implements ApkSignaturePort {
     const maxOutputBytes =
       input.max_output_bytes ?? APK_SIGNATURE_LIMITS.outputBytes;
     let identity:
-      | { readonly sha256: string; readonly bytes: number }
-      | undefined;
+      { readonly sha256: string; readonly bytes: number } | undefined;
     try {
       return await this.#resources.run(async () => {
         const release = await apkSignatureAdmission.acquire(options?.signal);
