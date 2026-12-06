@@ -1625,6 +1625,15 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
     ),
     typedFailures("tests/boundary/filesystem/peLoadConfig.test.ts"),
   ),
+  "rea-inno-setup-installer": inProcess(
+    covered(
+      test(
+        "tests/boundary/filesystem/innoSetupInstaller.test.ts",
+        "retains completed Inno Setup acquisition through %s",
+      ),
+    ),
+    typedFailures("tests/boundary/filesystem/innoSetupInstaller.test.ts"),
+  ),
   "rea-pe-overlay": inProcess(
     covered(
       test(

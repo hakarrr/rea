@@ -159,6 +159,11 @@ export const documentationSections = [
         source: "guides/native/pe-overlay.md",
         route: "/pe-overlay",
       },
+      {
+        text: "Inno Setup installer",
+        source: "guides/native/inno-setup-installer.md",
+        route: "/inno-setup-installer",
+      },
       guideAtRoute(
         "Match native functions across builds",
         "/native-function-matching",

@@ -33,7 +33,10 @@ export class InnoSetupInstallerProvider implements InnoSetupInstallerPort {
     }
   }
 
-  async inspect(input: InspectInnoSetupInstallerInput, options?: ExecutionOptions) {
+  async inspect(
+    input: InspectInnoSetupInstallerInput,
+    options?: ExecutionOptions,
+  ) {
     let snapshot: StableArtifactSnapshot | undefined;
     try {
       return await this.#resources.run(async () => {

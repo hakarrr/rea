@@ -47,6 +47,10 @@ import {
   peOverlaySchema,
 } from "../../domain/native/peOverlay.js";
 import {
+  inspectInnoSetupInstallerInputSchema,
+  innoSetupInstallerSchema,
+} from "../../domain/native/innoSetupInstaller.js";
+import {
   inspectRecordedCrashInputSchema,
   recordedCrashSchema,
 } from "../../domain/native/recordedCrash.js";
@@ -203,6 +207,23 @@ export const BINARY_DIAGNOSTICS_TOOL_CONTRACTS = [
       {
         title: "Report the overlay appended after a PE image",
         input: { path: "/artifacts/program" },
+      },
+    ],
+  },
+  {
+    name: "inspect_inno_setup_installer",
+    availability: "standalone",
+    cli: true,
+    ...toolContractMetadata("inspect_inno_setup_installer", evidenceEffects),
+    kind: "native-provider",
+    description:
+      "Detect an Inno Setup installer in a PE32/PE32+ image and report what its loader declares, without executing it. Finds the loader offset table through the numeric RT_RCDATA resource 11111 (Inno Setup 5.1.5 and later) or the pointer at file offset 0x30 (older releases), matches its magic, and reports the exe, header and data offsets, the exe sizes and checksum algorithm, and whether the table CRC32 matches. Then reads the setup header version string at the header offset and reports the version, Unicode build, ISX variant, and how the setup header block is framed: stored size, stored, zlib or LZMA1, and whether the framing CRC32 matches. The header block is not decompressed, so files, registry entries, run entries and Pascal Script are not inventoried. Reads one stable local regular file.",
+    inputSchema: inspectInnoSetupInstallerInputSchema,
+    outputSchema: evidenceResultOf(innoSetupInstallerSchema),
+    examples: [
+      {
+        title: "Inspect the loader and setup header of an Inno Setup installer",
+        input: { path: "/artifacts/setup.exe" },
       },
     ],
   },

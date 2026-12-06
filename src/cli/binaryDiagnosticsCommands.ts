@@ -328,6 +328,26 @@ export const registerBinaryDiagnosticsCommands = (
   registerContractCommand(
     cli,
     logger,
+    contract("inspect_inno_setup_installer"),
+    {
+      description:
+        "Detect an Inno Setup installer and report its loader table, setup version and header block framing",
+      ...singleCallerPath,
+      fields: {
+        path: { description: "Local Inno Setup installer executable" },
+      },
+    },
+    inspectWithService(
+      async () =>
+        (
+          await import("../composition/binaryDiagnostics/innoSetupInstaller.js")
+        ).createInnoSetupInstallerService(),
+      "rea-inno-setup-installer",
+    ),
+  );
+  registerContractCommand(
+    cli,
+    logger,
     contract("inspect_binary_hardening"),
     {
       description:

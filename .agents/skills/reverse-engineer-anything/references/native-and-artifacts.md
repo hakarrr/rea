@@ -265,6 +265,19 @@ plus SizeOfRawData; the loader's 512-byte rounded pointer is recorded per
 section and does not shorten that end. See
 [PE overlay](https://github.com/morluto/rea/blob/main/docs/guides/native/pe-overlay.md).
 
+## Inno Setup installer
+
+Use `inspect_inno_setup_installer` for an explicit local PE32/PE32+ Inno Setup
+installer when the question is whether it is Inno Setup, which release wrote
+it, and how its loader table and setup header block are declared. The CLI
+equivalent is `inspect-inno-setup-installer PATH`. Preserve artifact SHA-256,
+`loader.location` and `loader.offset`, `loader.magic`, `setup.version`, the
+Unicode and ISX flags, and the `header_block` framing and checksum status. The
+header block is not decompressed, so files, registry entries and Pascal Script
+are not inventoried. Checksum statuses compare a computed CRC32 to the stored
+one and do not prove the installer is genuine. See
+[Inno Setup installer](https://github.com/morluto/rea/blob/main/docs/guides/native/inno-setup-installer.md).
+
 ## Binary hardening
 
 Use `inspect_binary_hardening` for an explicit local ELF, PE, or Mach-O file
