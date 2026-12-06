@@ -121,6 +121,8 @@ import { GoBinaryProvider } from "../../src/go/GoBinaryProvider.js";
 import { PythonPycProvider } from "../../src/python/PythonPycProvider.js";
 import { inspectPythonPycInputSchema } from "../../src/domain/python/pythonPyc.js";
 import { NugetNupkgProvider } from "../../src/nuget/NugetNupkgProvider.js";
+import { SysdiagnoseBundleProvider } from "../../src/sysdiagnose/SysdiagnoseBundleProvider.js";
+import { inspectSysdiagnoseBundleInputSchema } from "../../src/domain/sysdiagnose/sysdiagnoseBundle.js";
 import { NugetNupkgService } from "../../src/application/nuget/NugetNupkgService.js";
 import { nugetNupkgFixture } from "../../src/nuget/NugetNupkg.fixture.js";
 import { inspectNugetNupkgInputSchema } from "../../src/domain/nuget/nupkg.js";
@@ -1392,6 +1394,7 @@ const stableArtifactProviders = [
   ["native exports", () => new NativeExportsProvider()],
   ["Python pyc", () => new PythonPycProvider()],
   ["NuGet nupkg", () => new NugetNupkgProvider()],
+  ["sysdiagnose archive", () => new SysdiagnoseBundleProvider()],
   ["Maven/Gradle metadata", () => new MavenGradleMetadataProvider()],
 ] as const;
 
@@ -1409,6 +1412,11 @@ const inspectFileFailure = (
   if (provider instanceof MavenGradleMetadataProvider)
     return provider.inspect(
       inspectMavenGradleMetadataInputSchema.parse({ path }),
+      options,
+    );
+  if (provider instanceof SysdiagnoseBundleProvider)
+    return provider.inspect(
+      inspectSysdiagnoseBundleInputSchema.parse({ path }),
       options,
     );
   if (provider instanceof NugetNupkgProvider)
@@ -1559,6 +1567,7 @@ it.each(
           provider instanceof PeCertificatesProvider ||
           provider instanceof PeResourcesProvider ||
           provider instanceof NugetNupkgProvider ||
+          provider instanceof SysdiagnoseBundleProvider ||
           provider instanceof MavenGradleMetadataProvider
             ? "ArtifactOperationError"
             : "ProviderAdapterError"),

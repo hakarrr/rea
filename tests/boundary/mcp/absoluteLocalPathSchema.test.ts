@@ -260,6 +260,7 @@ const relativeInspectionPaths = [
   ["inspect_pe_certificates", "signed.exe"],
   ["inspect_pe_imports", "app.exe"],
   ["inspect_python_pyc", "sample.pyc"],
+  ["inspect_sysdiagnose_bundle", "demo.zip"],
   ["inspect_rust_binary", "sample"],
   ["inspect_v8_code_cache", "module.jsc"],
 ] as const;

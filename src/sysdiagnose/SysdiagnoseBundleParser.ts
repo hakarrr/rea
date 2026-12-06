@@ -92,6 +92,7 @@ class Inventory {
   files = 0;
   directories = 0;
   totalBytes = 0;
+  // not-an-allowance: compared with max_entries before each member is counted
   count = 0;
   truncated = false;
 

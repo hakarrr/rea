@@ -423,6 +423,10 @@ export const ENTRY_FILES = Object.freeze(
         "PcapProviderIdentity.ts",
       ],
       python: ["PythonPycProvider.ts", "PythonPycProviderIdentity.ts"],
+      sysdiagnose: [
+        "SysdiagnoseBundleProvider.ts",
+        "SysdiagnoseBundleProviderIdentity.ts",
+      ],
       reference: [
         // The reference-source import workflow (src/application/ReferenceSource*)
         // runs the reader and consumes its result and failure types. It reports
@@ -474,6 +478,13 @@ const isEntryFile = (unit, target) =>
  * still is. Keep the list short and say why.
  */
 export const PROVIDER_DEPENDENCIES = Object.freeze([
+  Object.freeze({
+    from: "sysdiagnose",
+    to: "artifacts",
+    files: Object.freeze(["tar/TarArtifactReader.ts"]),
+    reason:
+      "sysdiagnose inventory enumerates tar members through the shared tar reader and its admission",
+  }),
   Object.freeze({
     from: "artifacts",
     to: "native",

@@ -1761,6 +1761,15 @@ export const PROVIDER_LIFECYCLE_COVERAGE: Readonly<
       ),
     ),
   ),
+  "rea-sysdiagnose-bundle": inProcess(
+    covered(
+      test(
+        "tests/boundary/filesystem/sysdiagnoseBundle.test.ts",
+        "retains completed sysdiagnose archive acquisition through %s",
+      ),
+    ),
+    typedFailures("tests/boundary/filesystem/sysdiagnoseBundle.test.ts"),
+  ),
   "rea-vsix-package": inProcess(
     covered(
       test(
